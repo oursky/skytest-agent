@@ -7,7 +7,6 @@ interface UrlValidationConfig {
     browserConfig?: Record<string, BrowserConfig | TargetConfig>;
 }
 
-const URL_TEMPLATE_REGEX = /\{\{[^}]+\}\}/;
 const UNRESOLVED_VARIABLE_REGEX = /\{\{([A-Z][A-Z0-9_]*)\}\}/g;
 
 function collectConfigUrls(config: UrlValidationConfig): string[] {
@@ -31,10 +30,6 @@ function collectConfigUrls(config: UrlValidationConfig): string[] {
 function collectUnresolvedVariableNames(value: string): string[] {
     const matches = Array.from(value.matchAll(UNRESOLVED_VARIABLE_REGEX), (match) => match[1]);
     return Array.from(new Set(matches));
-}
-
-export function hasTemplatedConfigUrls(config: UrlValidationConfig): boolean {
-    return collectConfigUrls(config).some((url) => URL_TEMPLATE_REGEX.test(url));
 }
 
 export function validateConfigUrls(

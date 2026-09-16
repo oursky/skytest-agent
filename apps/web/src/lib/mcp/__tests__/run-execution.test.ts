@@ -38,8 +38,8 @@ vi.mock('@/lib/security/url-security', () => ({
     validateTargetUrl: mocks.validateTargetUrl,
 }));
 
-vi.mock('@/lib/test-config/resolver', () => ({
-    resolveConfigs: mocks.resolveConfigs,
+vi.mock('@/lib/test-config/resolver', async (importOriginal) => ({
+    ...await importOriginal<typeof import('@/lib/test-config/resolver')>(), resolveConfigs: mocks.resolveConfigs,
 }));
 
 vi.mock('@/lib/runners/availability-service', () => ({
@@ -198,7 +198,7 @@ describe('queueTestCaseRun', () => {
         const result = await queueTestCaseRun('user-1', 'tc-1');
 
         expect(result.ok).toBe(true);
-        expect(mocks.resolveConfigs).toHaveBeenCalledWith('project-1', 'tc-1');
+        expect(mocks.resolveConfigs).toHaveBeenCalledWith('project-1', 'tc-1', expect.any(Map), expect.any(Set), expect.any(Object));
 
         const createCall = mocks.testRunCreate.mock.calls[0]?.[0] as { data?: { configurationSnapshot?: string } } | undefined;
         expect(createCall?.data?.configurationSnapshot).toBeTypeOf('string');
@@ -245,7 +245,7 @@ describe('queueTestCaseRun', () => {
         const result = await queueTestCaseRun('user-1', 'tc-1');
 
         expect(result.ok).toBe(true);
-        expect(mocks.resolveConfigs).toHaveBeenCalledWith('project-1', 'tc-1');
+        expect(mocks.resolveConfigs).toHaveBeenCalledWith('project-1', 'tc-1', expect.any(Map), expect.any(Set), expect.any(Object));
         expect(mocks.validateTargetUrl).toHaveBeenCalledWith('https://example.com');
         expect(mocks.testRunCreate).toHaveBeenCalledTimes(1);
     });

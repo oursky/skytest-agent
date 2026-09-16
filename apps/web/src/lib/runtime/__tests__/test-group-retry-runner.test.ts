@@ -23,6 +23,7 @@ interface Row {
     requiredCapability: string | null;
     triggeredByEmail: string | null;
     triggerSource: string;
+    configurationSnapshot?: string | null;
 }
 
 let rows: Row[];
@@ -140,6 +141,9 @@ describe('runGroupRetryRounds — new attempt rows', () => {
 
     it('carries the previous attempt row dispatch fields onto the retry', async () => {
         seed({ a: [TEST_STATUS.FAIL] });
+        rows[0].configurationSnapshot = JSON.stringify({
+            resolvedConfigurations: [{ name: 'TIMESTAMP', type: 'RANDOM_STRING', value: '20260916111157' }],
+        });
 
         await runRounds({
             policy: TEST_GROUP_RETRY_POLICY.FAILED_ONCE,
@@ -154,6 +158,7 @@ describe('runGroupRetryRounds — new attempt rows', () => {
             triggerSource: 'USER',
             status: TEST_STATUS.QUEUED,
             sessionPosition: 0,
+            configurationSnapshot: rows[0].configurationSnapshot,
         });
     });
 

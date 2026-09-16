@@ -1,8 +1,10 @@
 import { prisma } from '@/lib/core/prisma';
+import { createLogger } from '@/lib/core/logger';
 import { parseTestCaseJson, cleanStepsForStorage, normalizeTargetConfigMap } from '@/lib/runtime/test-case-utils';
 import { getTeamDevicesAvailability } from '@/lib/runners/availability-service';
-import { resolveConfigs } from '@/lib/test-config/resolver';
-import { hasTemplatedConfigUrls, validateConfigUrls } from '@/lib/test-config/url-validation';
+import { ConfigConflictError } from '@/lib/test-config/resolver';
+import { resolveSessionConfigs } from '@/lib/test-config/session-configs';
+import { validateConfigUrls } from '@/lib/test-config/url-validation';
 import {
     ANDROID_EXECUTION_CAPABILITY,
     ANDROID_EXECUTION_RUNNER_KIND,
@@ -19,6 +21,8 @@ import {
 } from '@/lib/android/target-requests';
 import { RUN_TRIGGER_SOURCE, TEST_CASE_KIND, TEST_STATUS, type BrowserConfig, type ResolvedConfig, type RunTriggerSource, type TargetConfig, type TestStep } from '@/types';
 import { createRunSession, resolveLoginFlowIds } from '@/lib/runtime/run-session-service';
+
+const logger = createLogger('mcp:run-execution');
 
 function validateAndroidTargets(
     browserConfig: Record<string, BrowserConfig | TargetConfig> | undefined
@@ -166,19 +170,30 @@ export async function queueTestCaseRun(
         return { ok: false, failure: { error: 'Instructions (Prompt or Steps) are required' } };
     }
 
-    const requiresResolvedVariables = hasTemplatedConfigUrls({ url: normalizedUrl, browserConfig: normalizedBrowserConfig });
+    const requestHasAndroidTargets = hasAndroidTargets(normalizedBrowserConfig);
+    const loginFlowIds = requestHasAndroidTargets
+        ? []
+        : await resolveLoginFlowIds(testCase.projectId, normalizedBrowserConfig);
+    let loginConfigurations: { loginFlowId: string; configs: ResolvedConfig[] }[] = [];
     let resolvedVariables: Record<string, string> = {};
     let resolvedConfigurations: ResolvedConfig[] = [];
     try {
-        const resolvedConfigs = await resolveConfigs(testCase.projectId, testCaseId);
-        resolvedConfigurations = resolvedConfigs.allConfigs;
-        if (requiresResolvedVariables) {
-            resolvedVariables = resolvedConfigs.variables;
-        }
+        const results = await resolveSessionConfigs(testCase.projectId, [
+            ...loginFlowIds.map((testCaseId) => ({ testCaseId })),
+            { testCaseId, loginFlowIds, instructions: {
+                url: normalizedUrl ?? null, prompt: normalizedPrompt ?? null,
+                steps: JSON.stringify(normalizedSteps ?? []), browserConfig: JSON.stringify(normalizedBrowserConfig ?? {}),
+            } },
+        ]);
+        loginConfigurations = loginFlowIds.map((loginFlowId, index) => ({ loginFlowId, configs: results[index].allConfigs }));
+        const resolved = results[loginFlowIds.length];
+        resolvedConfigurations = resolved.allConfigs;
+        resolvedVariables = resolved.variables;
     } catch (error) {
-        if (requiresResolvedVariables) {
-            throw error;
-        }
+        if (!(error instanceof ConfigConflictError)) logger.warn('Failed to resolve run session configurations', error);
+        return { ok: false, failure: { error: error instanceof ConfigConflictError
+            ? error.message
+            : 'Unable to resolve run configurations. Please retry.' } };
     }
 
     const urlValidationError = validateConfigUrls(
@@ -197,7 +212,6 @@ export async function queueTestCaseRun(
         return { ok: false, failure: { error: androidValidationError } };
     }
 
-    const requestHasAndroidTargets = hasAndroidTargets(normalizedBrowserConfig);
     const requestedDeviceIdInput = typeof overrides?.requestedDeviceId === 'string'
         ? overrides.requestedDeviceId.trim()
         : '';
@@ -295,6 +309,10 @@ export async function queueTestCaseRun(
         resolvedConfigurations,
     }));
 
+    const loginSnapshots = loginConfigurations.map(({ loginFlowId, configs }) => ({
+        loginFlowId,
+        configurationSnapshot: JSON.stringify({ resolvedConfigurations: configs }),
+    }));
     const requiredCapability = requestHasAndroidTargets
         ? ANDROID_EXECUTION_CAPABILITY
         : BROWSER_EXECUTION_CAPABILITY;
@@ -304,19 +322,16 @@ export async function queueTestCaseRun(
         triggeredByEmail,
         triggerSource: trigger.source,
     });
-
-    const loginFlowIds = requestHasAndroidTargets
-        ? []
-        : await resolveLoginFlowIds(testCase.projectId, normalizedBrowserConfig);
     let testSessionPosition = 0;
-    for (const loginFlowId of loginFlowIds) {
+    for (const loginSnapshot of loginSnapshots) {
         await prisma.testRun.create({
             data: {
-                testCaseId: loginFlowId,
+                testCaseId: loginSnapshot.loginFlowId,
                 runSessionId,
                 sessionPosition: testSessionPosition,
                 kind: TEST_CASE_KIND.LOGIN_FLOW,
                 status: TEST_STATUS.QUEUED,
+                configurationSnapshot: loginSnapshot.configurationSnapshot,
                 requiredCapability: BROWSER_EXECUTION_CAPABILITY,
                 triggeredByEmail,
                 triggerSource: trigger.source,

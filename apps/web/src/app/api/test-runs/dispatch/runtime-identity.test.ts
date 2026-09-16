@@ -36,8 +36,8 @@ vi.mock('@/lib/core/prisma', () => ({
     },
 }));
 
-vi.mock('@/lib/test-config/resolver', () => ({
-    resolveConfigs: mocks.resolveConfigs,
+vi.mock('@/lib/test-config/resolver', async (importOriginal) => ({
+    ...await importOriginal<typeof import('@/lib/test-config/resolver')>(), resolveConfigs: mocks.resolveConfigs,
 }));
 
 vi.mock('@/lib/runtime/instance-identity', () => ({
@@ -49,7 +49,6 @@ vi.mock('@/lib/runtime/runtime-config-loader', () => ({
 }));
 
 vi.mock('@/lib/test-config/url-validation', () => ({
-    hasTemplatedConfigUrls: vi.fn().mockReturnValue(false),
     validateConfigUrls: mocks.validateConfigUrls,
 }));
 

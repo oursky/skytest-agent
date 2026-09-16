@@ -3,6 +3,8 @@ import { BROWSER_EXECUTION_CAPABILITY } from '@/lib/runners/constants';
 import { createRunSession } from '@/lib/runtime/run-session-service';
 import { countSessionCases } from '@/lib/runtime/test-group-retry-plan';
 import { parseTestCaseTargets } from '@/lib/test-config/browser-target';
+import { ConfigConflictError } from '@/lib/test-config/resolver';
+import { resolveSessionConfigs } from '@/lib/test-config/session-configs';
 import {
     RUN_SESSION_KIND,
     TEST_CASE_KIND,
@@ -469,7 +471,7 @@ export async function queueTestGroupRun(
     const itemCaseIds = group.items.map((item) => item.testCaseId);
     const validTestCases = await prisma.testCase.findMany({
         where: { id: { in: itemCaseIds }, projectId, kind: TEST_CASE_KIND.TEST },
-        select: { id: true },
+        select: { id: true, browserConfig: true, url: true, prompt: true, steps: true },
     });
     if (validTestCases.length !== group.items.length) {
         return { ok: false, status: 409, error: 'A test case in this group is no longer a runnable test. Update the group before running it.' };
@@ -499,6 +501,24 @@ export async function queueTestGroupRun(
         position += 1;
     }
 
+    const casesById = new Map(validTestCases.map((testCase) => [testCase.id, testCase]));
+    let memberSnapshots: string[];
+    try {
+        const configurations = await resolveSessionConfigs(projectId, memberData.map((member) => {
+            const testCase = member.kind === TEST_CASE_KIND.TEST ? casesById.get(member.testCaseId) : undefined;
+            return {
+                testCaseId: member.testCaseId,
+                instructions: testCase,
+                loginFlowIds: parseTestCaseTargets(testCase?.browserConfig)
+                    .flatMap((target) => target.reuseEnabled && target.loginFlowId ? [target.loginFlowId] : []),
+            };
+        }));
+        memberSnapshots = configurations.map((resolved) => JSON.stringify({ resolvedConfigurations: resolved.allConfigs }));
+    } catch (error) {
+        if (error instanceof ConfigConflictError) return { ok: false, status: 400, error: error.message };
+        throw error;
+    }
+
     // Lock the group row so two concurrent launches serialize; re-check for an active
     // session under the lock (the check above is a fast-path that still races), then create
     // the session and its members atomically so a session never persists without members.
@@ -524,12 +544,13 @@ export async function queueTestGroupRun(
             retryPolicy,
         }, tx);
         await tx.testRun.createMany({
-            data: memberData.map((member) => ({
+            data: memberData.map((member, index) => ({
                 testCaseId: member.testCaseId,
                 runSessionId,
                 sessionPosition: member.sessionPosition,
                 kind: member.kind,
                 status: TEST_STATUS.QUEUED,
+                configurationSnapshot: memberSnapshots[index],
                 requiredCapability: BROWSER_EXECUTION_CAPABILITY,
                 triggeredByEmail: options.triggeredByEmail ?? null,
                 triggerSource: options.triggerSource,

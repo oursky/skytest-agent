@@ -168,4 +168,5 @@ export interface ResolvedConfig {
     masked?: boolean;
     filename?: string;
     source: 'project' | 'test-case';
+    generationType?: RandomStringGenerationType;
 }

@@ -32,8 +32,8 @@ vi.mock('@/lib/security/permissions', () => ({
     isProjectMember: mocks.isProjectMember,
 }));
 
-vi.mock('@/lib/test-config/resolver', () => ({
-    resolveConfigs: mocks.resolveConfigs,
+vi.mock('@/lib/test-config/resolver', async (importOriginal) => ({
+    ...await importOriginal<typeof import('@/lib/test-config/resolver')>(), resolveConfigs: mocks.resolveConfigs,
 }));
 
 vi.mock('@/lib/security/url-security', () => ({
@@ -243,7 +243,7 @@ describe('POST /api/test-runs/dispatch', () => {
         const response = await POST(request);
 
         expect(response.status).toBe(200);
-        expect(mocks.resolveConfigs).toHaveBeenCalledWith('project-1', 'tc-1');
+        expect(mocks.resolveConfigs).toHaveBeenCalledWith('project-1', 'tc-1', expect.any(Map), expect.any(Set), expect.any(Object));
 
         const createCall = mocks.testRunCreate.mock.calls[0]?.[0] as { data?: { configurationSnapshot?: string } } | undefined;
         expect(createCall?.data?.configurationSnapshot).toBeTypeOf('string');
@@ -522,7 +522,7 @@ describe('POST /api/test-runs/dispatch', () => {
         const payload = await response.json();
 
         expect(response.status).toBe(200);
-        expect(mocks.resolveConfigs).toHaveBeenCalledWith('project-1', 'tc-1');
+        expect(mocks.resolveConfigs).toHaveBeenCalledWith('project-1', 'tc-1', expect.any(Map), expect.any(Set), expect.any(Object));
         expect(mocks.validateTargetUrl).toHaveBeenCalledWith('https://example.com');
         expect(payload).toMatchObject({
             runId: 'run-1',

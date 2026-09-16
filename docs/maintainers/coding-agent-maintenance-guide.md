@@ -67,6 +67,10 @@ Key invariants:
 - cleanup must stay idempotent when cancellation races run completion
 - Android device handles must be released via `androidDeviceManager.release(...)`
 - `clearAppState` and permission behavior must remain stable
+- Resolve configurations before queueing; each login scope shares its explicit case definitions and random values, leaving other project defaults overridable.
+- Explicit case definitions outrank project defaults. Reject ambiguous login references and incompatible explicit definitions, including file names, types, and random generators.
+- Apply masking across all session members before saving snapshots; runtime environment overrides must preserve masking.
+- Queue only after configuration resolution succeeds. Each member saves its configurations in its snapshot, and retry attempts carry that snapshot forward.
 
 ## Runtime Relationship
 

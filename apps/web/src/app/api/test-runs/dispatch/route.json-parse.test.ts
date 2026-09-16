@@ -13,7 +13,6 @@ vi.mock('@/lib/test-config/resolver', () => ({
 }));
 
 vi.mock('@/lib/test-config/url-validation', () => ({
-    hasTemplatedConfigUrls: vi.fn(),
     validateConfigUrls: vi.fn(),
 }));
 

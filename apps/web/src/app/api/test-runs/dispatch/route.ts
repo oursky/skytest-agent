@@ -5,7 +5,8 @@ import { createLogger } from '@/lib/core/logger';
 import { getTeamDevicesAvailability } from '@/lib/runners/availability-service';
 import { config as appConfig } from '@/config/app';
 import { isAndroidTargetConfig, normalizeAndroidTargetConfig } from '@/lib/android/target-config';
-import { resolveConfigs } from '@/lib/test-config/resolver';
+import { ConfigConflictError } from '@/lib/test-config/resolver';
+import { resolveSessionConfigs } from '@/lib/test-config/session-configs';
 import { ensureRuntimeInstanceIdentity } from '@/lib/runtime/instance-identity';
 import { loadRuntimeConfigForCwd } from '@/lib/runtime/runtime-config-loader';
 import { getRuntimeRootDir } from '@/lib/runtime/runtime-root';
@@ -15,7 +16,7 @@ import {
     isSensitiveConfigName,
     syncEnvToProjectConfigs,
 } from '@/lib/test-cases/sync-env-to-project-configs';
-import { hasTemplatedConfigUrls, validateConfigUrls } from '@/lib/test-config/url-validation';
+import { validateConfigUrls } from '@/lib/test-config/url-validation';
 import {
     collectAndroidRequestedDeviceIds,
     collectAndroidRequestedRunnerIds,
@@ -118,7 +119,7 @@ function mergeResolvedConfigurationsWithRuntimeEnv(
             name: entry.name,
             type: 'VARIABLE',
             value: entry.value,
-            masked: isSensitiveConfigName(entry.name),
+            masked: merged.get(entry.name)?.masked || isSensitiveConfigName(entry.name),
             source: 'project',
         });
     }
@@ -263,20 +264,30 @@ export async function POST(request: Request) {
             });
         }
 
-        const requiresResolvedVariables = hasTemplatedConfigUrls({ url, browserConfig });
+        const loginFlowIds = requestHasAndroidTargets
+            ? []
+            : await resolveLoginFlowIds(testCase.project.id, browserConfig);
+        let loginConfigurations: { loginFlowId: string; configs: ResolvedConfig[] }[] = [];
         let resolvedVariables: Record<string, string> = {};
         let resolvedConfigurations: ResolvedConfig[] = [];
         try {
-            const resolvedConfigs = await resolveConfigs(testCase.project.id, testCaseId);
-            resolvedConfigurations = resolvedConfigs.allConfigs;
-            if (requiresResolvedVariables) {
-                resolvedVariables = resolvedConfigs.variables;
-            }
+            const results = await resolveSessionConfigs(testCase.project.id, [
+                ...loginFlowIds.map((testCaseId) => ({ testCaseId })),
+                { testCaseId, loginFlowIds, instructions: {
+                    url: url ?? null, prompt: config.prompt ?? null,
+                    steps: JSON.stringify(config.steps ?? []), browserConfig: JSON.stringify(browserConfig ?? {}),
+                } },
+            ]);
+            loginConfigurations = loginFlowIds.map((loginFlowId, index) => ({ loginFlowId, configs: results[index].allConfigs }));
+            const resolved = results[loginFlowIds.length];
+            resolvedConfigurations = resolved.allConfigs;
+            resolvedVariables = resolved.variables;
         } catch (error) {
-            if (requiresResolvedVariables) {
-                throw error;
+            if (error instanceof ConfigConflictError) {
+                return apiError({ status: 400, code: 'VALIDATION_ERROR', error: error.message });
             }
-            logger.warn('Failed to resolve configs for run snapshot', error);
+            logger.warn('Failed to resolve run session configurations', error);
+            return apiError({ status: 503, code: 'INTERNAL_ERROR', error: 'Unable to resolve run configurations. Please retry.' });
         }
 
         const urlValidationError = validateConfigUrls({ url, browserConfig }, resolvedVariables);
@@ -473,6 +484,15 @@ export async function POST(request: Request) {
             }
         }
 
+        const loginSnapshots = loginConfigurations.map(({ loginFlowId, configs }) => ({
+            loginFlowId,
+            configurationSnapshot: JSON.stringify({
+                resolvedConfigurations: mergeResolvedConfigurationsWithRuntimeEnv(
+                    configs,
+                    runtimeConfig?.runtime.env,
+                ),
+            }),
+        }));
         const requiredCapability = requestHasAndroidTargets
             ? ANDROID_EXECUTION_CAPABILITY
             : BROWSER_EXECUTION_CAPABILITY;
@@ -482,19 +502,16 @@ export async function POST(request: Request) {
             triggeredByEmail,
             triggerSource: RUN_TRIGGER_SOURCE.USER,
         });
-
-        const loginFlowIds = requestHasAndroidTargets
-            ? []
-            : await resolveLoginFlowIds(testCase.project.id, browserConfig);
         let testSessionPosition = 0;
-        for (const loginFlowId of loginFlowIds) {
+        for (const loginSnapshot of loginSnapshots) {
             await prisma.testRun.create({
                 data: {
-                    testCaseId: loginFlowId,
+                    testCaseId: loginSnapshot.loginFlowId,
                     runSessionId,
                     sessionPosition: testSessionPosition,
                     kind: TEST_CASE_KIND.LOGIN_FLOW,
                     status: TEST_STATUS.QUEUED,
+                    configurationSnapshot: loginSnapshot.configurationSnapshot,
                     requiredCapability: BROWSER_EXECUTION_CAPABILITY,
                     triggeredByEmail,
                     triggerSource: 'USER',
