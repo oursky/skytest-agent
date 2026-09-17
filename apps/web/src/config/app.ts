@@ -96,7 +96,7 @@ const runnerRunStatusMaxCancellationPollIntervalMs = parseBoundedIntEnv({
 });
 const runnerBrowserAiStepTimeoutMs = parseBoundedIntEnv({
     name: 'RUNNER_BROWSER_AI_STEP_TIMEOUT_MS',
-    fallback: 180_000,
+    fallback: 300_000,
     min: 5_000,
     max: 600_000,
 });

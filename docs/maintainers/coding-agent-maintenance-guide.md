@@ -52,6 +52,10 @@ Responsibilities:
 - shared browser/Android execution logic used by runner clients
 - step execution, event generation, and cleanup behavior
 
+Browser AI operations default to a 300-second timeout, configured by
+`RUNNER_BROWSER_AI_STEP_TIMEOUT_MS` (5,000–600,000 ms). This budget includes Midscene
+planning after an interaction; a successful click does not itself finish an AI operation.
+
 Decomposed into focused modules:
 
 - `android-runtime-helpers.ts` - Android ADB recovery, wake/unlock, permissions, app lifecycle

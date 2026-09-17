@@ -34,6 +34,9 @@ Browser run concurrency in local topology is controlled by environment config:
 - `RUNNER_MAX_LOCAL_BROWSER_RUNS` (local browser worker ceiling; defaults to `RUNNER_MAX_CONCURRENT_RUNS` when unset)
 - `RUNNER_MAX_CONCURRENT_RUNS_PER_ANDROID_RUNNER` (per-runner Android active-run ceiling; default `2`)
 
+Browser AI operations default to 300 seconds. Set `RUNNER_BROWSER_AI_STEP_TIMEOUT_MS`
+to override this budget (5,000–600,000 ms), then restart the browser worker.
+
 Project-level concurrency UI limits are derived from global capacity:
 
 - max project setting = `floor(RUNNER_MAX_CONCURRENT_RUNS / 2)`
