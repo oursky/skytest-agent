@@ -22,7 +22,7 @@ const BASE_URL = (process.env.SKYTEST_BASE_URL ?? 'http://localhost:3000').repla
 // Screenshots land beside the auth architecture doc. The repo ignores *.png, so they are
 // working evidence for a review, not tracked artifacts; regenerate them with `npm run smoke:ui`.
 const SHOTS = process.env.SKYTEST_UI_SHOT_DIR
-    ?? fileURLToPath(new URL('../../../../docs/maintainers/auth-ui-screenshots', import.meta.url));
+    ?? fileURLToPath(new URL('../../../../docs/maintainers/ui-smoke-screenshots', import.meta.url));
 const RUN = `${Date.now()}`;
 const EMAIL = `ui-${RUN}@example.invalid`;
 const PASSWORD = 'Ui-walk-password-1';

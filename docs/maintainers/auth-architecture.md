@@ -79,15 +79,16 @@ None of the three exist today.
 
 ## Verifying
 
-Two runnable checks cover this architecture. Both need the app running (`npm run dev`).
+Three runnable checks cover this area. All need the app running (`npm run dev`).
 
 | Command | Covers |
 | --- | --- |
 | `npm run smoke:auth` | HTTP surface: unauthenticated rejection, two independent registrations, token claims, account isolation, the audience split, discovery, invite-by-email linking |
 | `npm run smoke:ui` | Browser surface: landing redirect, sign-up form, first team, header identity, account settings, sign-out, protected-page redirect, sign-in again, MCP page, consent placeholder. Fails on any console error. |
+| `npm run smoke:catalogue` | Authoring surface, not auth: create a project, add a project variable, load the sample steps into a test case, save it as a draft, and confirm the project lists it. Fails on any console error. |
 
-`smoke:ui` needs a Chromium build (`npx playwright install chromium`) and writes screenshots to
-`docs/maintainers/auth-ui-screenshots/`, next to this file. Those images are working evidence for a
+`smoke:ui` and `smoke:catalogue` need a Chromium build (`npx playwright install chromium`) and write screenshots to
+`docs/maintainers/ui-smoke-screenshots/`, next to this file. Those images are working evidence for a
 review: the repository ignores `*.png`, so they are not tracked, and a review regenerates them by
 running the command.
 
