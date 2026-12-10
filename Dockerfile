@@ -30,6 +30,11 @@ RUN rm -rf apps/web/.next/cache apps/web/.next/trace apps/web/tsconfig.tsbuildin
 
 RUN npm prune --omit=dev --workspaces --include-workspace-root
 
+# better-auth declares vitest as an optional peer, so npm treats it as a production dependency and
+# prune keeps it along with vite and @vitest/mocker (~5 MB) even though nothing loads them at
+# runtime. Re-check this line when better-auth drops that peer declaration.
+RUN rm -rf node_modules/vitest node_modules/vite node_modules/@vitest/mocker
+
 FROM base AS runner
 
 WORKDIR /app/apps/web
