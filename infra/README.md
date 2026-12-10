@@ -24,6 +24,15 @@ First sign-in creates the account, and the welcome page creates the first team. 
 user, because credential creation belongs to Better Auth and a pre-created user row would block
 that email from ever signing up.
 
+MinIO images require a licensed source:
+
+- MinIO withdrew its public Docker Hub images (`minio/minio`, `minio/mc` return 404), and both
+  official registries answer `401`, so an anonymous pull fails.
+- Log in once with `docker login <registry>`, and set `SKYTEST_MINIO_IMAGE` and
+  `SKYTEST_MINIO_MC_IMAGE` in `.env.local` when your mirror is not the default.
+- `make services-up` runs a preflight that names this failure instead of surfacing Docker's generic
+  "pull access denied" message.
+
 Binding to a shared internal network:
 
 - `CONTROL_PLANE_HOST` defaults to `127.0.0.1`. Set it to `0.0.0.0` or a LAN IP so colleagues can

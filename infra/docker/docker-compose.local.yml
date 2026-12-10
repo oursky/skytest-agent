@@ -18,7 +18,9 @@ services:
       - skytest-local-postgres:/var/lib/postgresql/data
 
   minio:
-    image: minio/minio:latest
+    # MinIO withdrew its public Docker Hub images, and the official registries require
+    # authentication. Point this at your licensed source or company mirror.
+    image: ${SKYTEST_MINIO_IMAGE:-quay.io/minio/minio:latest}
     container_name: skytest-local-minio
     restart: unless-stopped
     command: server /data --console-address ":9001"
@@ -32,7 +34,7 @@ services:
       - skytest-local-minio:/data
 
   create-minio-bucket:
-    image: minio/mc:latest
+    image: ${SKYTEST_MINIO_MC_IMAGE:-quay.io/minio/mc:latest}
     depends_on:
       minio:
         condition: service_started
