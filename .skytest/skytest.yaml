@@ -1,0 +1,13 @@
+schemaVersion: 1
+runtime:
+  baseUrl: http://localhost:3000
+  browser:
+    headless: true
+    timeoutMs: 30000
+  timeouts:
+    stepMs: 30000
+    runMs: 600000
+catalog:
+  include:
+    - .skytest/tests/**/*.case.yaml
+  exclude: []

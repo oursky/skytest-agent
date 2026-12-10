@@ -82,6 +82,45 @@ stream to answer `405`.
   into its messages, so that text is attacker-controlled and can contain CRLF. Reasons belong in
   the log.
 
+## Client Onboarding
+
+A client needs four things: an OAuth client, a link to the MCP resource, the user's consent, and a
+token. The first and third exist; the second has no HTTP route and the fourth has no UI.
+
+**1. Create the client.** `POST /api/auth/oauth2/create-client` with the user's session cookie. The
+body is RFC 7591, so the field names are snake_case (`redirect_uris`, `client_name`,
+`grant_types`), not the camelCase the rest of the API uses. A redirect URI on a loopback host
+requires `application_type: "native"`; a `web` client is refused even for `http://127.0.0.1`,
+because the plugin only allows loopback http for native clients.
+
+**2. Link the client to the resource.** Required: without a row in `OauthClientResource` the
+authorize step fails with `invalid_target` and "client ... is not linked to resource(s) ...". The
+row's `resourceId` holds the resource **identifier** (the URI), not the resource row's `id`. The
+plugin's route for this is `POST /admin/oauth2/resources/:identifier/clients/:client_id`, and it
+carries `metadata: { SERVER_ONLY: true }`, so it is not on the HTTP router. Linking currently has
+to happen in-process, through `auth.api` or Prisma. This is the main onboarding gap.
+
+**3. Consent.** The authorize step redirects to `/consent` with the original request in the query
+string and a signature. The page has to show the client and the requested scopes and then call
+`POST /api/auth/oauth2/consent` with `{ accept: true, oauth_query: <the query string> }`, then
+follow the `url` the response returns. `/consent` is currently a placeholder that states the flow
+is not enabled, so a client cannot obtain a token through the UI.
+
+**4. Token.** `POST /api/auth/oauth2/token` with the authorization code, the client credentials,
+the PKCE verifier, and the `resource` parameter. The resulting access token carries the resource
+identifier in `aud`, the granted scopes in `scope`, and the user id in `sub`.
+
+MCP clients must send `Accept: application/json, text/event-stream`; the transport answers `406`
+otherwise. That check happens after authentication, so a `406` means the token was accepted.
+
+### URL scheme requirement
+
+`SKYTEST_BASE_URL` and `MCP_RESOURCE_URI` must both be `https`, or plain `http` on a loopback host
+in development. A plain-http address on a LAN host fails this check, and every MCP endpoint then
+answers `500` with "MCP authentication is unavailable", including the protected resource metadata.
+Deployments that serve MCP over plain http on an internal network need a TLS terminator in front,
+because there is no override for this rule.
+
 ## Run Session Model
 
 A run is one **member** of a **run session**, not a standalone unit:
