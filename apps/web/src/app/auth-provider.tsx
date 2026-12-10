@@ -105,7 +105,10 @@ export const AuthProvider = ({
 
             return data.token;
         } catch (error) {
-            console.error("Failed to read access token", error);
+            // A navigation aborts the in-flight request, which reaches here as "Failed to fetch".
+            // That is not an application error, so it stays a warning; callers treat null as
+            // unauthenticated and the page redirects on its own.
+            console.warn("Could not read an access token", error);
             return null;
         }
     }, []);

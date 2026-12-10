@@ -44,6 +44,7 @@ export const EN_CORE_MESSAGES = {
   "auth.signIn.submitting": "Working...",
   "auth.signIn.createAccount": "Create an account",
   "auth.signIn.haveAccount": "Already have an account? Sign in",
+  "auth.signIn.originMismatch": "This address is not allowed to sign in. Open the app at {baseUrl}.",
   "auth.signIn.failed": "Sign in failed. Check your email and password.",
   "auth.signIn.emailTaken": "That email already has an account.",
   "auth.signIn.invalidEmail": "Enter a valid email address.",

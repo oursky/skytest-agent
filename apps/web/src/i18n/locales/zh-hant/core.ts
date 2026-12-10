@@ -44,6 +44,7 @@ export const ZH_HANT_CORE_MESSAGES = {
   "auth.signIn.submitting": "處理中…",
   "auth.signIn.createAccount": "建立帳戶",
   "auth.signIn.haveAccount": "已經有帳戶？登入",
+  "auth.signIn.originMismatch": "呢個網址唔可以登入。請用 {baseUrl} 開個 app。",
   "auth.signIn.failed": "登入失敗，請檢查電郵同密碼。",
   "auth.signIn.emailTaken": "呢個電郵已經有帳戶。",
   "auth.signIn.invalidEmail": "請輸入有效嘅電郵地址。",

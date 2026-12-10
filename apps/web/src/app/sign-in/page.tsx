@@ -28,7 +28,7 @@ function clearPostLoginRedirect(): void {
 
 export default function SignInPage() {
     const router = useRouter();
-    const { isLoggedIn, isLoading: isAuthLoading, refreshUser, getAccessToken } = useAuth();
+    const { isLoggedIn, isLoading: isAuthLoading, refreshUser, getAccessToken, identityConfig } = useAuth();
     const { t } = useI18n();
 
     const [mode, setMode] = useState<Mode>('signIn');
@@ -101,6 +101,14 @@ export default function SignInPage() {
                 });
 
             if (result.error) {
+                const code = (result.error as { code?: string }).code ?? '';
+                if (code === 'INVALID_ORIGIN' || code === 'MISSING_OR_NULL_ORIGIN') {
+                    // Signing in from a host other than SKYTEST_BASE_URL is rejected by the trusted
+                    // origin check, which would otherwise read as a wrong password.
+                    setError(t('auth.signIn.originMismatch', { baseUrl: identityConfig.baseUrl }));
+                    return;
+                }
+
                 const message = result.error.message?.toLowerCase() ?? '';
                 if (message.includes('exist') || message.includes('already')) {
                     setError(t('auth.signIn.emailTaken'));

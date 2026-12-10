@@ -44,6 +44,7 @@ export const ZH_HANS_CORE_MESSAGES = {
   "auth.signIn.submitting": "处理中…",
   "auth.signIn.createAccount": "创建账号",
   "auth.signIn.haveAccount": "已有账号？登录",
+  "auth.signIn.originMismatch": "该地址无法登录。请使用 {baseUrl} 打开应用。",
   "auth.signIn.failed": "登录失败，请检查邮箱和密码。",
   "auth.signIn.emailTaken": "该邮箱已有账号。",
   "auth.signIn.invalidEmail": "请输入有效的邮箱地址。",
