@@ -77,6 +77,24 @@ check and the OAuth callback fail.
 Before exposing this app to the internet, add email verification, a password reset flow and MFA.
 None of the three exist today.
 
+## Verifying
+
+Two runnable checks cover this architecture. Both need the app running (`npm run dev`).
+
+| Command | Covers |
+| --- | --- |
+| `npm run smoke:auth` | HTTP surface: unauthenticated rejection, two independent registrations, token claims, account isolation, the audience split, discovery, invite-by-email linking |
+| `npm run smoke:ui` | Browser surface: landing redirect, sign-up form, first team, header identity, account settings, sign-out, protected-page redirect, sign-in again, MCP page, consent placeholder. Fails on any console error. |
+
+`smoke:ui` needs a Chromium build (`npx playwright install chromium`) and writes screenshots to
+`docs/maintainers/auth-ui-screenshots/`, next to this file. Those images are working evidence for a
+review: the repository ignores `*.png`, so they are not tracked, and a review regenerates them by
+running the command.
+
+Read the screenshots when reviewing a change here. The HTTP smoke passing does not prove a page
+renders, and this file was written after an unreviewed sign-in form shipped with two defects that
+only a browser walk exposed.
+
 ## Deferred: MCP client onboarding
 
 The OAuth provider, its resource registration and the RFC 9728 metadata route are wired, so token
