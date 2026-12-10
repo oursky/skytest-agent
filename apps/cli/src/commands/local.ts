@@ -76,7 +76,7 @@ async function runSetupFlow(): Promise<void> {
     await runMakeTarget('bootstrap');
     await runLocalCommand('npm', ['run', 'skytest', '--', 'init']);
 
-    printCompletedStep('Bootstrap complete (dependencies, services, db, seed, Playwright).');
+    printCompletedStep('Bootstrap complete (dependencies, services, db, Playwright).');
     printCompletedStep('SkyTest local workspace initialized (.skytest/skytest.yaml and instance lock).');
 }
 
@@ -164,14 +164,12 @@ async function runUpdateFlow(): Promise<void> {
     await runMakeTarget('services-up');
     await runMakeTarget('db-setup');
     await runMakeTarget('playwright-ensure');
-    await runMakeTarget('seed-local-defaults');
     await runLocalCommand('npm', ['run', 'skytest', '--', 'init']);
 
     printCompletedStep('Dependencies refreshed.');
     printCompletedStep('Services running.');
     printCompletedStep('Database client generated and migrations applied.');
     printCompletedStep('Playwright Chromium verified.');
-    printCompletedStep('Local default ownership seed applied.');
     printCompletedStep('SkyTest local workspace verified.');
 }
 

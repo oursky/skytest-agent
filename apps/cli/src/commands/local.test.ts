@@ -82,7 +82,6 @@ describe('runLocalCommandGroup', () => {
             ['make', ['services-up']],
             ['make', ['db-setup']],
             ['make', ['playwright-ensure']],
-            ['make', ['seed-local-defaults']],
             ['npm', ['run', 'skytest', '--', 'init']],
         ]);
     });

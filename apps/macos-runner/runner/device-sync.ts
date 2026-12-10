@@ -1,7 +1,8 @@
-import { formatAndroidDeviceDisplayName, type ConnectedAndroidDeviceInfo } from '../../web/src/lib/android/device-display';
+import * as deviceDisplay from '../../web/src/lib/android/device-display';
 type ListAndroidDeviceInventoryFn = typeof import('../../web/src/lib/android/devices').listAndroidDeviceInventory;
 
 type AndroidInventory = Awaited<ReturnType<ListAndroidDeviceInventoryFn>>;
+type ConnectedAndroidDeviceInfo = deviceDisplay.ConnectedAndroidDeviceInfo;
 
 const EMULATOR_PROFILE_DEVICE_PREFIX = 'emulator-profile:';
 
@@ -41,7 +42,7 @@ export function buildDeviceSyncPayload(
         .map((device) => ({
             deviceId: device.serial,
             platform: 'ANDROID' as const,
-            name: formatAndroidDeviceDisplayName(device),
+            name: deviceDisplay.formatAndroidDeviceDisplayName(device),
             state: mapDeviceState(device),
             metadata: {
                 inventoryKind: 'connected-device',
