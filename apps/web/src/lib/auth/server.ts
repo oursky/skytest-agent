@@ -50,6 +50,9 @@ export const auth = betterAuth({
         oauthProvider({
             loginPage: '/sign-in',
             consentPage: '/consent',
+            // Without this the provider only advertises the OIDC defaults, and a client asking for
+            // a tool scope is rejected before it ever reaches the resource.
+            scopes: ['openid', 'offline_access', ...MCP_RESOURCE_SCOPES],
             resources: [
                 {
                     identifier: identity.mcpResourceUri,

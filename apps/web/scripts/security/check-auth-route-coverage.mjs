@@ -91,6 +91,10 @@ function validateAllowlistedGuardMode(input) {
         return /\btoNextJsHandler\(/.test(source);
     }
 
+    if (guardMode === 'publicAuthMetadata') {
+        return /\boauthProvider(AuthServerMetadata|OpenIdConfigMetadata)\(/.test(source);
+    }
+
     if (guardMode === 'publicResourceMetadata') {
         return /\bbuildProtectedResourceMetadataResponse\(/.test(source);
     }

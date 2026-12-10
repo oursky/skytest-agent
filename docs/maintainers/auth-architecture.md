@@ -11,6 +11,7 @@ tables in the same PostgreSQL database as the rest of the app.
 - Provider route: `apps/web/src/app/api/auth/[...all]/route.ts`
 - Runtime configuration: `apps/web/src/lib/security/identity-config.ts`
 - The verification seam: `apps/web/src/lib/security/auth.ts`
+- Discovery documents: `apps/web/src/app/.well-known/openid-configuration/route.ts` and `apps/web/src/app/.well-known/oauth-authorization-server/route.ts`
 - MCP token verification: `apps/web/src/lib/mcp/oauth-auth.ts`
 - MCP scope policy: `apps/web/src/lib/mcp/scope-policy.ts`
 - Route allowlist contract: `apps/web/scripts/security/auth-route-allowlist.md`
@@ -38,6 +39,16 @@ and an MCP token lacks that audience, so it cannot call the web API. This is why
 `/token` route stays enabled for the browser while the OAuth provider issues the MCP tokens.
 
 The signing algorithm is **EdDSA (Ed25519)** by default. Any verifier must allow it.
+
+## Discovery
+
+The provider registers its discovery endpoints as server-only, so they are not reachable through
+the catch-all handler. Because this app mounts auth under `/api/auth`, the RFC 8414 and OpenID
+Connect documents have to be published at the issuer root explicitly, which the two routes above
+do by calling `oauthProviderAuthServerMetadata()` and `oauthProviderOpenIdConfigMetadata()`.
+
+If discovery returns 404, every OAuth client fails before it starts, and the MCP endpoint answers
+`500 server_error` instead of an `invalid_token` challenge. Check those two URLs first.
 
 ## Mapping users
 

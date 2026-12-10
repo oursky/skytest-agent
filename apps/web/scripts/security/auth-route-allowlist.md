@@ -28,6 +28,8 @@ This allowlist is the source of truth for deny-by-default auth coverage checks. 
 | `apps/web/src/app/api/health/live/route.ts` | `GET` | `publicReadiness` | liveness probe for infra and orchestration |
 | `apps/web/src/app/.well-known/oauth-protected-resource/route.ts` | `GET` | `publicResourceMetadata` | RFC 9728 metadata; public by specification so OAuth clients can discover how to authenticate |
 | `apps/web/src/app/.well-known/oauth-protected-resource/api/mcp/route.ts` | `GET` | `publicResourceMetadata` | RFC 9728 metadata for the MCP resource; public by specification, serves only configured values |
+| `apps/web/src/app/.well-known/oauth-authorization-server/route.ts` | `GET` | `publicAuthMetadata` | RFC 8414 authorization-server metadata; public by specification so OAuth clients can discover the issuer |
+| `apps/web/src/app/.well-known/openid-configuration/route.ts` | `GET` | `publicAuthMetadata` | OpenID Connect discovery document; public by specification, serves only configured values |
 | `apps/web/src/app/api/health/ready/route.ts` | `GET` | `publicReadiness` | readiness probe for orchestration and health checks |
 | `apps/web/src/app/api/health/dependencies/route.ts` | `GET` | `publicReadiness` | dependency probe used by operator diagnostics |
 | `apps/web/src/app/api/telemetry/web-vitals/route.ts` | `POST` | `publicTelemetry` | browser `sendBeacon` telemetry before auth bootstrap |
