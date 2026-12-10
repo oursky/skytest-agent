@@ -20,6 +20,36 @@ This document defines SkyTest MCP tool behavior for maintainers.
 
 ## Transport Authentication
 
+### Why the transport is authenticated
+
+The tools act on real user data, not public data. They read and write test cases and project
+configs, they start and stop runs, and `delete_test_case` removes a case outright. Project configs
+are user data, and passphrases are commonly stored in them.
+
+`POST /api/mcp` is an ordinary HTTP route on a shared control plane. Without authentication any
+process that can reach the port could read every test case on the box, delete them, or cancel
+running work. The endpoint therefore refuses everyone without a token rather than defaulting to
+open.
+
+Authentication alone is not enough, and the design separates four things:
+
+| Concern | Enforced by |
+| --- | --- |
+| Who is calling | token `sub`, which must resolve to an existing `User.id` |
+| Which data they may touch | team and project membership, checked per tool |
+| What actions they may take | `read:tools` / `write:tools` / `execute:tools` scopes |
+| Where the token may be used | an `aud` matching `MCP_RESOURCE_URI` (RFC 8707) |
+
+The audience rule is what keeps a browser session out of MCP: the web UI's own JWT carries the
+base URL as `aud`, so it is refused here even though the same keys signed it. A session cookie is
+not accepted either, because the verifier reads only `Authorization: Bearer`.
+
+Scopes narrow access but never widen it. A tool still checks membership, so an `execute:tools`
+grant does not reach another team's project.
+
+A deployment that does not need this can drop the layer by not exposing `/api/mcp` at all. What
+the layer buys is one shared endpoint that safely serves several teams.
+
 MCP authenticates with OAuth 2.1 access tokens.
 
 - Requests must send `Authorization: Bearer <access token>`. The token must be a JWT issued by the
@@ -98,13 +128,12 @@ authorize step fails with `invalid_target` and "client ... is not linked to reso
 row's `resourceId` holds the resource **identifier** (the URI), not the resource row's `id`. The
 plugin's route for this is `POST /admin/oauth2/resources/:identifier/clients/:client_id`, and it
 carries `metadata: { SERVER_ONLY: true }`, so it is not on the HTTP router. Linking currently has
-to happen in-process, through `auth.api` or Prisma. This is the main onboarding gap.
+to happen in-process, through `auth.api` or Prisma.
 
 **3. Consent.** The authorize step redirects to `/consent` with the original request in the query
 string and a signature. The page has to show the client and the requested scopes and then call
 `POST /api/auth/oauth2/consent` with `{ accept: true, oauth_query: <the query string> }`, then
-follow the `url` the response returns. `/consent` is currently a placeholder that states the flow
-is not enabled, so a client cannot obtain a token through the UI.
+follow the `url` the response returns.
 
 **4. Token.** `POST /api/auth/oauth2/token` with the authorization code, the client credentials,
 the PKCE verifier, and the `resource` parameter. The resulting access token carries the resource
@@ -120,6 +149,22 @@ in development. A plain-http address on a LAN host fails this check, and every M
 answers `500` with "MCP authentication is unavailable", including the protected resource metadata.
 Deployments that serve MCP over plain http on an internal network need a TLS terminator in front,
 because there is no override for this rule.
+
+### Deferred
+
+The round trip works: client creation, resource link, consent, token exchange, then MCP
+`initialize` and `tools/list` answering `200`. Two steps are reachable only out of band, and both
+are deferred rather than half-built.
+
+- **Linking a client to the resource** has no HTTP route, because the plugin's admin route carries
+  `SERVER_ONLY`. Provisioning needs a decision between enabling dynamic client registration
+  (`allowDynamicClientRegistration`, which then authorises a logged-in user), adding a server-side
+  admin action, or linking the client when it is created.
+- **Consent** has no page. `/consent` states that the flow is not enabled instead of rendering a
+  control that could not finish. A real page has to show the client and the requested scopes and
+  call the consent endpoint described above.
+
+Until both exist, only an operator running those steps by hand can onboard a client.
 
 ## Run Session Model
 
