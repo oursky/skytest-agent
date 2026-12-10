@@ -5,7 +5,7 @@ const { GET } = await import('@/app/.well-known/oauth-protected-resource/api/mcp
 const originalEnv = { ...process.env };
 
 beforeEach(() => {
-    process.env.AUTHGEAR_ENDPOINT = 'https://issuer.test.example';
+    process.env.SKYTEST_BASE_URL = 'https://issuer.test.example';
     process.env.MCP_RESOURCE_URI = 'https://skytest.test.example/api/mcp';
 });
 
@@ -26,7 +26,7 @@ describe('protected resource metadata', () => {
         });
     });
 
-    it('advertises openid, without which Authgear rejects the authorization request', async () => {
+    it('advertises openid, which an OIDC authorization request requires', async () => {
         const payload = await (await GET()).json();
 
         // Clients build their scope request from this list, so omitting these breaks the login

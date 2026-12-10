@@ -13,15 +13,23 @@ The local stack runs:
 
 - PostgreSQL for application state
 - MinIO for S3-compatible object storage
-- Authgear (plus Redis) for local authentication
+
+Authentication has no service of its own. Better Auth runs inside the `web` process and stores its
+tables in the same PostgreSQL database, so there is no identity container to start, seed or
+upgrade.
 
 Application processes (`web`, `browser`, `maintenance`) run from the repo workspace and connect to the local services above.
 
-Local bootstrap ownership seeding:
+First sign-in creates the account, and the welcome page creates the first team. There is no seeded
+user, because credential creation belongs to Better Auth and a pre-created user row would block
+that email from ever signing up.
 
-- `make bootstrap` runs `make seed-local-defaults` after DB setup.
-- `seed-local-defaults` is implemented in `infra/scripts/seed-local-defaults.mjs`.
-- It creates (or reuses) a deterministic local Authgear user, then upserts a matching owner team and default Case Study project in SkyTest DB.
+Binding to a shared internal network:
+
+- `CONTROL_PLANE_HOST` defaults to `127.0.0.1`. Set it to `0.0.0.0` or a LAN IP so colleagues can
+  reach the app.
+- `SKYTEST_BASE_URL` must then be that same LAN URL. It is the Better Auth issuer, audience and
+  trusted origin in one value, so a mismatch makes sign-in and the OAuth callback fail.
 
 Per-checkout runtime config artifacts:
 
@@ -47,7 +55,6 @@ Shared deployments require:
 
 - Managed PostgreSQL (for example, Fly Postgres or company-managed Postgres)
 - Fly Tigris (S3-compatible object storage)
-- Authgear
 - one or more external macOS runners for Android test execution
 
 ## Next Steps

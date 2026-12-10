@@ -6,7 +6,7 @@ const logger = createLogger('mcp:metadata');
 
 /**
  * Clients build their authorization request from this list, so it has to carry the OIDC scopes
- * as well as ours. Authgear rejects an authorization request that omits `openid` outright, and
+ * as well as ours. An OpenID Connect authorization request must include `openid`, and
  * without `offline_access` no refresh token is issued, which would force re-authentication every
  * time the access token expires.
  */

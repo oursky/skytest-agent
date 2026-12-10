@@ -13,12 +13,12 @@ This allowlist is the source of truth for deny-by-default auth coverage checks. 
 
 ## 2. Allowed Patterns
 
-- `verifyAuth`: user session/JWT-based guard for operator/user routes.
+- `verifyAuth`: verifies the caller's JWT against the configured authentication provider's JWKS and resolves the local user id.
 - `authenticateRunnerRequest`: runner credential/authentication guard for runner protocol endpoints.
 - `pairingTokenExchange`: one-time pairing token exchange flow for initial runner credential bootstrap.
 - `publicReadiness`: unauthenticated health probes for service orchestration.
 - `publicTelemetry`: unauthenticated beacon telemetry with strict payload validation and rate limit.
-- `publicProxy`: unauthenticated proxy endpoint guarded by strict allowlist + rate limit.
+- `publicAuthProvider`: the authentication provider's own handler; it is the thing that mints sessions, so it cannot require one.
 - `nonOperational405`: endpoint intentionally returns `405` only and performs no state mutation.
 
 ## 3. Route Allowlist
@@ -30,8 +30,8 @@ This allowlist is the source of truth for deny-by-default auth coverage checks. 
 | `apps/web/src/app/.well-known/oauth-protected-resource/api/mcp/route.ts` | `GET` | `publicResourceMetadata` | RFC 9728 metadata for the MCP resource; public by specification, serves only configured values |
 | `apps/web/src/app/api/health/ready/route.ts` | `GET` | `publicReadiness` | readiness probe for orchestration and health checks |
 | `apps/web/src/app/api/health/dependencies/route.ts` | `GET` | `publicReadiness` | dependency probe used by operator diagnostics |
-| `apps/web/src/app/api/authgear-proxy/route.ts` | `GET,POST,PUT,PATCH,DELETE` | `publicProxy` | auth-provider proxy path protected by endpoint allowlist + rate limiting |
 | `apps/web/src/app/api/telemetry/web-vitals/route.ts` | `POST` | `publicTelemetry` | browser `sendBeacon` telemetry before auth bootstrap |
+| `apps/web/src/app/api/auth/[...all]/route.ts` | `GET,POST` | `publicAuthProvider` | the embedded authentication provider's own endpoint; it establishes the session the other routes require |
 | `apps/web/src/app/api/projects/[id]/avd-profiles/[profileId]/route.ts` | `PATCH,DELETE` | `nonOperational405` | endpoint does not mutate; always returns 405 with explanatory error |
 | `apps/web/src/app/api/runners/v1/pairing/exchange/route.ts` | `POST` | `pairingTokenExchange` | bootstrap exchange from pairing token to runner credential |
 | `apps/web/src/app/api/runners/v1/credential/verify/route.ts` | `POST` | `authenticateRunnerRequest` | verify and refresh runner credential/session metadata |

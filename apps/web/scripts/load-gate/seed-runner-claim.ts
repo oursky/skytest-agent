@@ -48,7 +48,7 @@ async function main() {
 
     const user = await prisma.user.create({
         data: {
-            authId: `${runSeed}-auth`,
+            name: `${runSeed}`,
             email: `${runSeed}@example.invalid`,
         },
         select: { id: true },

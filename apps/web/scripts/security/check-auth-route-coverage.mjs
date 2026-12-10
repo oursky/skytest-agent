@@ -87,6 +87,10 @@ function validateAllowlistedGuardMode(input) {
         return /export\s+async\s+function\s+GET\s*\(/.test(source);
     }
 
+    if (guardMode === 'publicAuthProvider') {
+        return /\btoNextJsHandler\(/.test(source);
+    }
+
     if (guardMode === 'publicResourceMetadata') {
         return /\bbuildProtectedResourceMetadataResponse\(/.test(source);
     }

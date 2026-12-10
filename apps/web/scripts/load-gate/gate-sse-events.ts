@@ -169,7 +169,7 @@ async function ensureParentDirectory(filePath: string): Promise<void> {
 async function seedScope(config: GateConfig): Promise<RunScope> {
     const user = await prisma.user.create({
         data: {
-            authId: `${config.seedPrefix}-auth`,
+            name: `${config.seedPrefix}`,
             email: `${config.seedPrefix}@example.invalid`,
         },
         select: { id: true },

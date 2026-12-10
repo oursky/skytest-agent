@@ -11,7 +11,7 @@ import { I18nProvider } from "@/i18n";
 import { LOCALE_META, type Locale } from "@/i18n";
 import { loadLocaleMessages } from "@/i18n/load-messages";
 import { TeamSessionProvider } from "@/hooks/team/useTeamSession";
-import { getAuthgearRuntimeConfig } from "@/lib/security/authgear-config";
+import { getIdentityRuntimeConfig } from "@/lib/security/identity-config";
 
 export const metadata: Metadata = {
   title: "SkyTest Agent",
@@ -31,13 +31,13 @@ export default async function RootLayout({
   const cookieLocale = cookieStore.get("skyt_locale")?.value;
   const initialLocale: Locale = cookieLocale && isLocale(cookieLocale) ? cookieLocale : "en";
   const initialMessages = await loadLocaleMessages(initialLocale);
-  const authgearConfig = getAuthgearRuntimeConfig();
+  const identityConfig = getIdentityRuntimeConfig();
 
   return (
     <html lang={LOCALE_META[initialLocale].htmlLang}>
       <body className="antialiased">
         <I18nProvider initialLocale={initialLocale} initialMessages={initialMessages}>
-          <AuthProvider authgearConfig={authgearConfig}>
+          <AuthProvider identityConfig={identityConfig}>
             <TeamSessionProvider>
               <AppVersionConsoleLogger />
               <WebVitalsReporter />

@@ -65,8 +65,8 @@ Don't want to self-host? We're building a managed version of SkyTest.
 
 ## Advanced Setup
 
-- **Environment Variables**: See `.env.example` for the required PostgreSQL, S3-compatible storage, Authgear, and encryption settings. Configure an OpenRouter or OpenAI-compatible provider for each team in the app's AI settings.
-- **Local Development**: `make bootstrap` installs dependencies and browser tooling, starts PostgreSQL, MinIO, and Authgear, applies migrations, and seeds the local defaults. `make dev` starts the control plane with its maintenance, scheduler, and browser workers. See `infra/README.md` for the local service topology.
+- **Environment Variables**: See `.env.example` for the required PostgreSQL, S3-compatible storage, `SKYTEST_BASE_URL`, `BETTER_AUTH_SECRET`, and encryption settings. Configure an OpenRouter or OpenAI-compatible provider for each team in the app's AI settings.
+- **Local Development**: `make bootstrap` installs dependencies and browser tooling, starts PostgreSQL and MinIO, and applies migrations. `make dev` starts the control plane with its maintenance, scheduler, and browser workers. Authentication runs inside the web process, so there is no identity service to start; the first sign-in creates the account and the welcome page creates the first team. See `infra/README.md` for the local service topology.
 - **Android Testing**: Install `skytest-runner` on a macOS host, then pair and manage the runner from **Team Settings → Runners**. See `apps/macos-runner/README.md` for CLI usage and `docs/maintainers/android-runtime-maintenance.md` for the runtime model.
 - **macOS CLI (Homebrew)**: `brew tap oursky/skytest && brew install skytest-runner`
 

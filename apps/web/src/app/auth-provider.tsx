@@ -3,190 +3,127 @@
 import React, {
     createContext,
     useContext,
-    useEffect,
     useState,
     useCallback,
-    useRef,
 } from "react";
-import type { UserInfo } from "@authgear/web";
-import { createAuthgearProxyFetch } from "./authgear-proxy-fetch";
-import type { AuthgearRuntimeConfig } from "@/types";
+import { useRouter } from "next/navigation";
+import { authClient } from "@/lib/auth/client";
+import type { IdentityRuntimeConfig } from "@/types";
+
+export interface AuthUser {
+    id: string;
+    name: string | null;
+    email: string | null;
+}
 
 interface AuthContextType {
-    authgearConfig: AuthgearRuntimeConfig;
+    identityConfig: IdentityRuntimeConfig;
     isLoggedIn: boolean;
     isLoading: boolean;
-    user: UserInfo | null;
+    user: AuthUser | null;
     login: (options?: { redirectTo?: string }) => Promise<void>;
     logout: () => Promise<void>;
     refreshUser: () => Promise<void>;
     getAccessToken: () => Promise<string | null>;
-    openSettings: () => Promise<void>;
+    openSettings: () => void;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
-type AuthgearModule = typeof import("@authgear/web");
+const POST_LOGIN_REDIRECT_KEY = 'skytest.postLoginRedirect';
+
+function toAuthUser(sessionUser: {
+    id: string;
+    name?: string | null;
+    email?: string | null;
+} | null): AuthUser | null {
+    if (!sessionUser) {
+        return null;
+    }
+
+    return {
+        id: sessionUser.id,
+        name: sessionUser.name ?? null,
+        email: sessionUser.email ?? null,
+    };
+}
 
 export const AuthProvider = ({
     children,
-    authgearConfig,
+    identityConfig,
 }: {
     children: React.ReactNode;
-    authgearConfig: AuthgearRuntimeConfig;
+    identityConfig: IdentityRuntimeConfig;
 }) => {
-    const [isLoggedIn, setIsLoggedIn] = useState(false);
-    const [isLoading, setIsLoading] = useState(true);
-    const [user, setUser] = useState<UserInfo | null>(null);
-    const hasAuthgearConfig = Boolean(
-        authgearConfig.clientId.trim()
-        && authgearConfig.endpoint.trim()
-        && authgearConfig.redirectUri.trim()
-    );
+    const router = useRouter();
+    const { data: session, isPending, refetch } = authClient.useSession();
+    const [isRefreshing, setIsRefreshing] = useState(false);
 
-    const authgearModulePromiseRef = useRef<Promise<AuthgearModule> | null>(null);
+    const user = toAuthUser(session?.user ?? null);
+    const isLoggedIn = Boolean(user);
+    const isLoading = isPending || isRefreshing;
 
-    const ensureAuthgearConfigured = useCallback(async (): Promise<AuthgearModule> => {
-        if (authgearModulePromiseRef.current) {
-            return authgearModulePromiseRef.current;
-        }
-
-        authgearModulePromiseRef.current = (async () => {
-            const authgearModule = await import("@authgear/web");
-            const authgear = authgearModule.default;
-            if (!hasAuthgearConfig) {
-                return authgearModule;
-            }
-
-            try {
-                const proxyFetch = createAuthgearProxyFetch(authgearConfig.endpoint);
-
-                await authgear.configure({
-                    clientID: authgearConfig.clientId,
-                    endpoint: authgearConfig.endpoint,
-                    fetch: proxyFetch,
-                });
-            } catch (error) {
-                console.warn("Authgear configure skipped/failed", error);
-            }
-
-            return authgearModule;
-        })();
-
-        return authgearModulePromiseRef.current;
-    }, [authgearConfig.clientId, authgearConfig.endpoint, hasAuthgearConfig]);
-
-    const initAuthgear = useCallback(async () => {
-        try {
-            const authgearModule = await ensureAuthgearConfigured();
-            const authgear = authgearModule.default;
-
-            const sessionState = authgear.sessionState;
-            if (sessionState === "AUTHENTICATED") {
-                try {
-                    await authgear.refreshAccessTokenIfNeeded();
-                    const accessToken = authgear.accessToken;
-                    if (!accessToken) {
-                        setIsLoggedIn(false);
-                        setUser(null);
-                        return;
-                    }
-
-                    const userInfo = await authgear.fetchUserInfo();
-                    setIsLoggedIn(true);
-                    setUser(userInfo);
-                } catch (error) {
-                    console.warn("Authgear session is invalid, resetting auth state", error);
-                    setIsLoggedIn(false);
-                    setUser(null);
-                }
-            } else {
-                setIsLoggedIn(false);
-                setUser(null);
-            }
-        } catch (error) {
-            console.error("Failed to initialize Authgear", error);
-        } finally {
-            setIsLoading(false);
-        }
-    }, [ensureAuthgearConfigured]);
-
-    useEffect(() => {
-        initAuthgear();
-    }, [initAuthgear]);
-
-    const login = async (options?: { redirectTo?: string }) => {
-        if (!hasAuthgearConfig) {
-            throw new Error('Authgear is not configured. Check Authgear server environment variables.');
-        }
-
-        const authgearModule = await ensureAuthgearConfigured();
-        const authgear = authgearModule.default;
-
+    const login = useCallback(async (options?: { redirectTo?: string }) => {
         if (typeof window !== 'undefined') {
             const redirectTo = options?.redirectTo?.trim();
             if (redirectTo) {
-                window.sessionStorage.setItem('skytest.postLoginRedirect', redirectTo);
+                window.sessionStorage.setItem(POST_LOGIN_REDIRECT_KEY, redirectTo);
             } else {
-                window.sessionStorage.removeItem('skytest.postLoginRedirect');
+                window.sessionStorage.removeItem(POST_LOGIN_REDIRECT_KEY);
             }
         }
 
-        await authgear.startAuthentication({
-            redirectURI: authgearConfig.redirectUri,
-            prompt: authgearModule.PromptOption.Login,
-        });
-    };
+        router.push('/sign-in');
+    }, [router]);
 
-    const logout = async () => {
-        const authgearModule = await ensureAuthgearConfigured();
-        const authgear = authgearModule.default;
-        await authgear.logout({
-            redirectURI: window.location.origin,
-        });
-        setIsLoggedIn(false);
-        setUser(null);
-    };
-
-    const getAccessToken = async () => {
-        const authgearModule = await ensureAuthgearConfigured();
-        const authgear = authgearModule.default;
-
+    const logout = useCallback(async () => {
         try {
-            await authgear.refreshAccessTokenIfNeeded();
+            await authClient.signOut();
         } catch (error) {
-            console.warn("Failed to refresh access token", error);
-            setIsLoggedIn(false);
-            setUser(null);
+            console.error("Sign out failed", error);
+        }
+
+        await refetch();
+        router.push('/');
+    }, [refetch, router]);
+
+    const refreshUser = useCallback(async () => {
+        setIsRefreshing(true);
+        try {
+            await refetch();
+        } finally {
+            setIsRefreshing(false);
+        }
+    }, [refetch]);
+
+    const getAccessToken = useCallback(async (): Promise<string | null> => {
+        try {
+            const { data, error } = await authClient.token();
+            if (error || !data?.token) {
+                return null;
+            }
+
+            return data.token;
+        } catch (error) {
+            console.error("Failed to read access token", error);
             return null;
         }
+    }, []);
 
-        const accessToken = authgear.accessToken || null;
-        if (!accessToken) {
-            setIsLoggedIn(false);
-            setUser(null);
-        }
-
-        return accessToken;
-    };
-
-    const openSettings = async () => {
-        const authgearModule = await ensureAuthgearConfigured();
-        await authgearModule.default.open(authgearModule.Page.Settings, {
-            openInSameTab: false,
-        });
-    };
+    const openSettings = useCallback(() => {
+        router.push('/settings/account');
+    }, [router]);
 
     return (
         <AuthContext.Provider
             value={{
-                authgearConfig,
+                identityConfig,
                 isLoggedIn,
                 isLoading,
                 user,
                 login,
                 logout,
-                refreshUser: initAuthgear,
+                refreshUser,
                 getAccessToken,
                 openSettings,
             }}

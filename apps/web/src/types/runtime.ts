@@ -1,6 +1,5 @@
-export interface AuthgearRuntimeConfig {
-    clientId: string;
-    endpoint: string;
-    redirectUri: string;
+export interface IdentityRuntimeConfig {
+    baseUrl: string;
     mcpResourceUri: string;
+    isConfigured: boolean;
 }

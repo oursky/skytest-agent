@@ -10,7 +10,7 @@ import {
 const originalEnv = { ...process.env };
 
 beforeEach(() => {
-    process.env.AUTHGEAR_ENDPOINT = 'https://issuer.test.example';
+    process.env.SKYTEST_BASE_URL = 'https://issuer.test.example';
     process.env.MCP_RESOURCE_URI = 'https://skytest.test.example/api/mcp';
 });
 
@@ -69,7 +69,7 @@ describe('resource configuration validation', () => {
     });
 
     it('rejects a missing issuer', () => {
-        delete process.env.AUTHGEAR_ENDPOINT;
+        delete process.env.SKYTEST_BASE_URL;
         expect(() => getMcpResourceConfig()).toThrow(McpResourceConfigError);
     });
 

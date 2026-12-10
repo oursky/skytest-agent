@@ -29,7 +29,6 @@ COMPOSE_ARGS := -f $(COMPOSE_FILE) $(if $(COMPOSE_EXTRA_FILE),-f $(COMPOSE_EXTRA
 	playwright-install \
 	playwright-ensure \
 	runner-reset \
-	seed-local-defaults \
 	bootstrap \
 	dev \
 	verify \
@@ -104,19 +103,12 @@ playwright-ensure: ## Install Playwright Chromium when it is missing locally
 runner-reset: ## Stop all local runner processes and remove local runner state
 	$(NODE_PM) run skytest-runner -- reset --force
 
-seed-local-defaults: ## Seed local default Authgear user + owner team/project for local bootstrap
-	@set -a; \
-	[ -f .env.local ] && . ./.env.local; \
-	set +a; \
-	node infra/scripts/seed-local-defaults.mjs
-
 bootstrap: ## Install deps, start local services, and apply committed migrations
 	$(MAKE) install
 	$(MAKE) playwright-ensure
 	$(MAKE) scan-secrets-ensure
 	$(MAKE) services-up
 	$(MAKE) db-setup
-	$(MAKE) seed-local-defaults
 
 dev: ## Boot local services, apply committed migrations, and start the web app with maintenance (incl. scheduler) + browser workers
 	$(MAKE) services-up

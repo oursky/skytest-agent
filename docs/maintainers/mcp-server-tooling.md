@@ -28,11 +28,15 @@ MCP authenticates with OAuth 2.1 access tokens.
   query or fragment (loopback http is allowed in development only). Register the same value as the
   API resource in the authorization server. Metadata and challenges are built from this
   configuration, never from a request `Host` header.
+- The authorization server is the embedded Better Auth instance. Its issuer is
+  `SKYTEST_BASE_URL` and its keys are published at `/api/auth/jwks`.
 - Validation requires a matching issuer, an audience matching `MCP_RESOURCE_URI`, a supported
-  signing algorithm, and `exp`, `sub`, and `client_id` claims. Audience comparison ignores a
+  signing algorithm, and `exp`, `sub`, and `client_id` claims. The default signing algorithm is
+  EdDSA, so it must stay in the verifier's allowlist. `azp` is accepted when `client_id` is
+  absent. Audience comparison ignores a
   trailing slash, because an authorization server may return the resource identifier in either
   form.
-- The token subject is resolved against `User.authId` and must already exist. MCP never creates
+- The token subject is the `User.id` and must already exist. MCP never creates
   users or links them by email; an unknown subject is denied with onboarding guidance.
 - `authInfo.extra.skytestUserId` carries the internal user id. `authInfo.clientId` is the OAuth
   client, not the user. Never treat `clientId` as a user id.

@@ -5,35 +5,38 @@ const { createRemoteJWKSet, jwtVerify } = vi.hoisted(() => ({
     jwtVerify: vi.fn(),
 }));
 
-const { findUnique, update, upsert } = vi.hoisted(() => ({
-    findUnique: vi.fn(),
-    update: vi.fn(),
-    upsert: vi.fn(),
+const { findUniqueUser } = vi.hoisted(() => ({
+    findUniqueUser: vi.fn(),
 }));
 
-const { deleteMembership, findFirstMembership, findManyMemberships, updateMembership, updateManyMemberships } = vi.hoisted(() => ({
+const { deleteMembership, findFirstMembership, findManyMemberships, updateMembership } = vi.hoisted(() => ({
     deleteMembership: vi.fn(),
     findFirstMembership: vi.fn(),
     findManyMemberships: vi.fn(),
     updateMembership: vi.fn(),
-    updateManyMemberships: vi.fn(),
 }));
 
 vi.mock('@/lib/core/prisma', () => ({
     prisma: {
         user: {
-            findUnique,
-            update,
-            upsert,
+            findUnique: findUniqueUser,
         },
         teamMembership: {
             delete: deleteMembership,
             findFirst: findFirstMembership,
             findMany: findManyMemberships,
             update: updateMembership,
-            updateMany: updateManyMemberships,
         },
     },
+}));
+
+vi.mock('@/lib/security/identity-config', () => ({
+    getIdentityRuntimeConfig: () => ({
+        baseUrl: 'http://localhost:3000',
+        mcpResourceUri: 'http://localhost:3000/api/mcp',
+        isConfigured: true,
+    }),
+    getAuthSecret: () => 'test-secret',
 }));
 
 vi.mock('jose', () => ({
@@ -41,265 +44,135 @@ vi.mock('jose', () => ({
     jwtVerify,
 }));
 
-const {
-    resolveUserId,
-    resolveOrCreateUserId,
-    verifyAuth,
-    __resetAuthCachesForTests,
-} = await import('@/lib/security/auth');
+const { resolveUserId, resolveOrCreateUserId, verifyAuth, __resetAuthCachesForTests } = await import(
+    '@/lib/security/auth'
+);
 
-type ResolveUserIdPayload = Parameters<typeof resolveUserId>[0];
+type AuthPayload = Parameters<typeof resolveUserId>[0];
+
+function bearerRequest(token = 'token-1'): Request {
+    return new Request('http://localhost:3000/api/projects', {
+        headers: { Authorization: `Bearer ${token}` },
+    });
+}
+
+describe('verifyAuth', () => {
+    beforeEach(() => {
+        __resetAuthCachesForTests();
+        createRemoteJWKSet.mockReset();
+        jwtVerify.mockReset();
+        findUniqueUser.mockReset();
+        createRemoteJWKSet.mockReturnValue('jwks');
+    });
+
+    it('returns null without an Authorization header', async () => {
+        const request = new Request('http://localhost:3000/api/projects');
+
+        expect(await verifyAuth(request)).toBeNull();
+        expect(jwtVerify).not.toHaveBeenCalled();
+    });
+
+    it('returns null for a non-bearer scheme', async () => {
+        const request = new Request('http://localhost:3000/api/projects', {
+            headers: { Authorization: 'Basic abc' },
+        });
+
+        expect(await verifyAuth(request)).toBeNull();
+    });
+
+    it('verifies against the configured issuer and audience', async () => {
+        jwtVerify.mockResolvedValue({ payload: { sub: 'user-1' } });
+        findUniqueUser.mockResolvedValue({ id: 'user-1' });
+
+        const payload = await verifyAuth(bearerRequest());
+
+        expect(jwtVerify).toHaveBeenCalledWith(
+            'token-1',
+            'jwks',
+            expect.objectContaining({
+                issuer: 'http://localhost:3000',
+                audience: 'http://localhost:3000',
+                algorithms: expect.arrayContaining(['EdDSA']),
+            })
+        );
+        expect(payload).toMatchObject({ sub: 'user-1', userId: 'user-1' });
+    });
+
+    it('returns null when verification throws', async () => {
+        jwtVerify.mockRejectedValue(new Error('bad signature'));
+
+        expect(await verifyAuth(bearerRequest())).toBeNull();
+    });
+});
 
 describe('resolveUserId', () => {
     beforeEach(() => {
         __resetAuthCachesForTests();
-        process.env.AUTHGEAR_ENDPOINT = 'https://example.authgear.com';
-        createRemoteJWKSet.mockReset();
-        jwtVerify.mockReset();
-        findUnique.mockReset();
-        update.mockReset();
-        upsert.mockReset();
+        findUniqueUser.mockReset();
         deleteMembership.mockReset();
         findFirstMembership.mockReset();
         findManyMemberships.mockReset();
         updateMembership.mockReset();
-        updateManyMemberships.mockReset();
         findManyMemberships.mockResolvedValue([]);
-        updateManyMemberships.mockResolvedValue({ count: 0 });
     });
 
-    it('returns the payload userId when it matches the stored auth subject', async () => {
-        findUnique.mockResolvedValueOnce({ id: 'user-1', authId: 'auth-1', email: 'user@example.com' });
+    it('maps the token subject to the local user id', async () => {
+        findUniqueUser.mockResolvedValue({ id: 'user-1', email: 'user@example.com' });
 
-        const payload: ResolveUserIdPayload = {
-            sub: 'auth-1',
-            userId: 'user-1',
-        } as ResolveUserIdPayload;
+        const userId = await resolveUserId({ sub: 'user-1' } as AuthPayload);
 
-        await expect(resolveUserId(payload)).resolves.toBe('user-1');
-        expect(findUnique).toHaveBeenCalledTimes(1);
-        expect(findUnique).toHaveBeenCalledWith({
+        expect(userId).toBe('user-1');
+        expect(findUniqueUser).toHaveBeenCalledWith({
             where: { id: 'user-1' },
-            select: { id: true, authId: true, email: true },
-        });
-    });
-
-    it('falls back to the subject lookup when the payload userId does not match', async () => {
-        findUnique
-            .mockResolvedValueOnce({ id: 'user-2', authId: 'auth-2', email: 'wrong@example.com' });
-        upsert.mockResolvedValueOnce({ id: 'user-1', email: 'user@example.com' });
-
-        const payload: ResolveUserIdPayload = {
-            sub: 'auth-1',
-            userId: 'user-2',
-            email: 'user@example.com',
-        } as ResolveUserIdPayload;
-
-        await expect(resolveUserId(payload)).resolves.toBe('user-1');
-        expect(findUnique).toHaveBeenCalledTimes(1);
-        expect(findUnique).toHaveBeenNthCalledWith(1, {
-            where: { id: 'user-2' },
-            select: { id: true, authId: true, email: true },
-        });
-        expect(upsert).toHaveBeenCalledWith({
-            where: { authId: 'auth-1' },
-            update: { email: 'user@example.com' },
-            create: { authId: 'auth-1', email: 'user@example.com' },
             select: { id: true, email: true },
-        });
-    });
-
-    it('syncs the latest Authgear email and claims matching email memberships', async () => {
-        findUnique.mockResolvedValueOnce({ id: 'user-1', authId: 'auth-1', email: 'old@example.com' });
-        update.mockResolvedValueOnce({ id: 'user-1', email: 'new@example.com' });
-        findManyMemberships.mockResolvedValueOnce([{ id: 'membership-1', teamId: 'team-1' }]);
-        findFirstMembership.mockResolvedValueOnce(null);
-        updateMembership.mockResolvedValueOnce({ id: 'membership-1' });
-
-        await expect(resolveUserId({
-            sub: 'auth-1',
-            userId: 'user-1',
-            email: 'new@example.com',
-        } as ResolveUserIdPayload)).resolves.toBe('user-1');
-
-        expect(update).toHaveBeenCalledWith({
-            where: { id: 'user-1' },
-            data: { email: 'new@example.com' },
-            select: { id: true, email: true }
         });
         expect(findManyMemberships).toHaveBeenCalledWith({
-            where: {
-                email: 'new@example.com',
-                userId: null,
-            },
-            select: {
-                id: true,
-                teamId: true,
-            }
+            where: { email: 'user@example.com', userId: null },
+            select: { id: true, teamId: true },
         });
+    });
+
+    it('returns null for a subject with no local user', async () => {
+        findUniqueUser.mockResolvedValue(null);
+
+        expect(await resolveUserId({ sub: 'missing' } as AuthPayload)).toBeNull();
+        expect(findManyMemberships).not.toHaveBeenCalled();
+    });
+
+    it('returns null when the payload has no subject', async () => {
+        expect(await resolveUserId({} as AuthPayload)).toBeNull();
+        expect(findUniqueUser).not.toHaveBeenCalled();
+    });
+
+    it('attaches an invited membership whose email matches', async () => {
+        findUniqueUser.mockResolvedValue({ id: 'user-1', email: 'user@example.com' });
+        findManyMemberships.mockResolvedValue([{ id: 'membership-1', teamId: 'team-1' }]);
+        findFirstMembership.mockResolvedValue(null);
+        updateMembership.mockResolvedValue({});
+
+        await resolveUserId({ sub: 'user-1' } as AuthPayload);
+
         expect(updateMembership).toHaveBeenCalledWith({
             where: { id: 'membership-1' },
-            data: {
-                userId: 'user-1',
-                email: 'new@example.com',
-            }
-        });
-        expect(updateManyMemberships).toHaveBeenCalledWith({
-            where: { userId: 'user-1' },
-            data: { email: 'new@example.com' }
+            data: { userId: 'user-1' },
         });
     });
 
-    it('uses preferred_username when it contains an email address', async () => {
-        upsert.mockResolvedValueOnce({ id: 'user-1', email: 'user@example.com' });
+    it('drops the pending row when the user already belongs to the team', async () => {
+        findUniqueUser.mockResolvedValue({ id: 'user-1', email: 'user@example.com' });
+        findManyMemberships.mockResolvedValue([{ id: 'membership-1', teamId: 'team-1' }]);
+        findFirstMembership.mockResolvedValue({ id: 'membership-existing' });
+        deleteMembership.mockResolvedValue({});
 
-        await expect(resolveUserId({
-            sub: 'auth-1',
-            preferred_username: 'User@Example.com',
-        } as ResolveUserIdPayload)).resolves.toBe('user-1');
+        await resolveUserId({ sub: 'user-1' } as AuthPayload);
 
-        expect(upsert).toHaveBeenCalledWith({
-            where: { authId: 'auth-1' },
-            update: { email: 'user@example.com' },
-            create: { authId: 'auth-1', email: 'user@example.com' },
-            select: { id: true, email: true },
-        });
-    });
-});
-
-describe('resolveOrCreateUserId', () => {
-    beforeEach(() => {
-        __resetAuthCachesForTests();
-        process.env.AUTHGEAR_ENDPOINT = 'https://example.authgear.com';
-        createRemoteJWKSet.mockReset();
-        jwtVerify.mockReset();
-        findUnique.mockReset();
-        update.mockReset();
-        upsert.mockReset();
-        deleteMembership.mockReset();
-        findFirstMembership.mockReset();
-        findManyMemberships.mockReset();
-        updateMembership.mockReset();
-        updateManyMemberships.mockReset();
-        findManyMemberships.mockResolvedValue([]);
-        updateManyMemberships.mockResolvedValue({ count: 0 });
+        expect(deleteMembership).toHaveBeenCalledWith({ where: { id: 'membership-1' } });
+        expect(updateMembership).not.toHaveBeenCalled();
     });
 
-    it('upserts the user when no existing record matches the auth subject', async () => {
-        upsert.mockResolvedValueOnce({ id: 'user-1', email: 'user@example.com' });
+    it('keeps resolveOrCreateUserId aligned with resolveUserId', async () => {
+        findUniqueUser.mockResolvedValue({ id: 'user-1', email: 'user@example.com' });
 
-        await expect(resolveOrCreateUserId({
-            sub: 'auth-1',
-            email: 'user@example.com',
-        } as ResolveUserIdPayload)).resolves.toBe('user-1');
-        expect(upsert).toHaveBeenCalledWith({
-            where: { authId: 'auth-1' },
-            update: { email: 'user@example.com' },
-            create: { authId: 'auth-1', email: 'user@example.com' },
-            select: { id: true, email: true },
-        });
-    });
-
-});
-
-describe('verifyAuth', () => {
-    const fetchMock = vi.fn();
-
-    beforeEach(() => {
-        __resetAuthCachesForTests();
-        process.env.AUTHGEAR_ENDPOINT = 'https://example.authgear.com';
-        delete process.env.AUTHGEAR_USERINFO_FALLBACK_ENABLED;
-        createRemoteJWKSet.mockReset();
-        jwtVerify.mockReset();
-        findUnique.mockReset();
-        fetchMock.mockReset();
-        createRemoteJWKSet.mockReturnValue({} as ReturnType<typeof createRemoteJWKSet>);
-        vi.stubGlobal('fetch', fetchMock);
-    });
-
-    it('falls back to the Authgear userinfo endpoint for email', async () => {
-        jwtVerify.mockResolvedValueOnce({ payload: { sub: 'auth-1' } });
-        findUnique.mockResolvedValueOnce({ id: 'user-1', authId: 'auth-1', email: null });
-        fetchMock.mockResolvedValueOnce(new Response(JSON.stringify({ email: 'user@example.com' }), {
-            status: 200,
-            headers: { 'Content-Type': 'application/json' },
-        }));
-
-        const result = await verifyAuth(new Request('http://localhost/api/test', {
-            headers: {
-                Authorization: 'Bearer access-token',
-            }
-        }));
-
-        expect(fetchMock).toHaveBeenCalledWith(
-            new URL('/oauth2/userinfo', 'https://example.authgear.com'),
-            expect.objectContaining({
-                headers: {
-                    Authorization: 'Bearer access-token',
-                },
-                cache: 'no-store',
-            })
-        );
-        expect(result).toEqual({
-            sub: 'auth-1',
-            email: 'user@example.com',
-            userId: 'user-1',
-        });
-    });
-
-    it('returns null for access tokens signed with weak RSA keys', async () => {
-        jwtVerify.mockRejectedValueOnce(new Error('RS256 requires key modulusLength to be 2048 bits or larger'));
-
-        const result = await verifyAuth(new Request('http://localhost/api/test', {
-            headers: {
-                Authorization: 'Bearer weak-rsa-token',
-            }
-        }));
-
-        expect(result).toBeNull();
-        expect(findUnique).not.toHaveBeenCalled();
-        expect(fetchMock).not.toHaveBeenCalled();
-    });
-
-    it('caches userinfo fallback responses by auth subject', async () => {
-        jwtVerify.mockResolvedValue({ payload: { sub: 'auth-cache' } });
-        findUnique.mockResolvedValue({ id: 'user-cache', authId: 'auth-cache', email: null });
-        fetchMock.mockResolvedValueOnce(new Response(JSON.stringify({ email: 'cache@example.com' }), {
-            status: 200,
-            headers: { 'Content-Type': 'application/json' },
-        }));
-
-        const request = new Request('http://localhost/api/test', {
-            headers: { Authorization: 'Bearer access-token-cache' },
-        });
-
-        await expect(verifyAuth(request)).resolves.toEqual({
-            sub: 'auth-cache',
-            email: 'cache@example.com',
-            userId: 'user-cache',
-        });
-        await expect(verifyAuth(request)).resolves.toEqual({
-            sub: 'auth-cache',
-            email: 'cache@example.com',
-            userId: 'user-cache',
-        });
-
-        expect(fetchMock).toHaveBeenCalledTimes(1);
-    });
-
-    it('skips userinfo fallback when disabled', async () => {
-        process.env.AUTHGEAR_USERINFO_FALLBACK_ENABLED = 'false';
-        jwtVerify.mockResolvedValueOnce({ payload: { sub: 'auth-no-fallback' } });
-        findUnique.mockResolvedValueOnce({ id: 'user-2', authId: 'auth-no-fallback', email: null });
-
-        const result = await verifyAuth(new Request('http://localhost/api/test', {
-            headers: { Authorization: 'Bearer access-token-no-fallback' }
-        }));
-
-        expect(fetchMock).not.toHaveBeenCalled();
-        expect(result).toEqual({
-            sub: 'auth-no-fallback',
-            userId: 'user-2',
-        });
+        expect(await resolveOrCreateUserId({ sub: 'user-1' } as AuthPayload)).toBe('user-1');
     });
 });

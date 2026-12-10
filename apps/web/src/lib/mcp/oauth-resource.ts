@@ -1,4 +1,4 @@
-import { getAuthgearRuntimeConfig } from '@/lib/security/authgear-config';
+import { getIdentityRuntimeConfig } from '@/lib/security/identity-config';
 
 export interface McpResourceConfig {
     resourceUri: string;
@@ -46,9 +46,10 @@ function parseAbsoluteUri(value: string, settingName: string): URL {
 }
 
 /**
- * Authgear echoes the resource identifier into the `aud` claim, but whether it preserves the
- * registered form or appends a trailing slash is not guaranteed. Comparing canonical forms keeps
- * validation exact on scheme, host and path while tolerating that one difference.
+ * The authorization server echoes the resource identifier into the `aud` claim, but whether it
+ * preserves the registered form or appends a trailing slash is not guaranteed. Comparing
+ * canonical forms keeps validation exact on scheme, host and path while tolerating that one
+ * difference.
  */
 export function canonicalizeResourceUri(value: string): string {
     return value.trim().replace(/\/+$/, '');
@@ -65,17 +66,17 @@ export function buildResourceMetadataUrl(resourceUri: string): string {
 }
 
 export function getMcpResourceConfig(): McpResourceConfig {
-    const { endpoint, mcpResourceUri } = getAuthgearRuntimeConfig();
+    const { baseUrl, mcpResourceUri } = getIdentityRuntimeConfig();
 
     if (!mcpResourceUri) {
         throw new McpResourceConfigError('MCP_RESOURCE_URI is not configured');
     }
-    if (!endpoint) {
-        throw new McpResourceConfigError('AUTHGEAR_ENDPOINT is not configured');
+    if (!baseUrl) {
+        throw new McpResourceConfigError('SKYTEST_BASE_URL is not configured');
     }
 
     const resource = parseAbsoluteUri(mcpResourceUri, 'MCP_RESOURCE_URI');
-    const issuer = parseAbsoluteUri(endpoint, 'AUTHGEAR_ENDPOINT');
+    const issuer = parseAbsoluteUri(baseUrl, 'SKYTEST_BASE_URL');
 
     const resourceUri = canonicalizeResourceUri(resource.toString());
 

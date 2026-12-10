@@ -7,7 +7,7 @@ import { prisma } from '@/lib/core/prisma';
  */
 export async function resolveMcpUserId(authSubject: string): Promise<string | null> {
     const user = await prisma.user.findUnique({
-        where: { authId: authSubject },
+        where: { id: authSubject },
         select: { id: true },
     });
 

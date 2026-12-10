@@ -62,14 +62,5 @@ export function resolveSlackAppBaseUrlFromEnv(): string | null {
         return skytestBaseUrl;
     }
 
-    const authgearRedirectUri = process.env.AUTHGEAR_REDIRECT_URI?.trim();
-    if (!authgearRedirectUri) {
-        return null;
-    }
-
-    try {
-        return new URL(authgearRedirectUri).origin;
-    } catch {
-        return null;
-    }
+    return null;
 }

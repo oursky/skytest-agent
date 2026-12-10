@@ -10,7 +10,8 @@ const logger = createLogger('mcp:oauth');
 
 const DISCOVERY_TTL_MS = 10 * 60 * 1000;
 const DISCOVERY_TIMEOUT_MS = 5_000;
-const SUPPORTED_ALGORITHMS = ['RS256', 'RS384', 'RS512', 'ES256', 'ES384', 'ES512', 'PS256'];
+// EdDSA covers the Ed25519 key the authorization server mints by default.
+const SUPPORTED_ALGORITHMS = ['EdDSA', 'RS256', 'RS384', 'RS512', 'ES256', 'ES384', 'ES512', 'PS256'];
 
 export interface McpPrincipal {
     subject: string;
@@ -124,7 +125,11 @@ function audienceMatchesResource(payload: JWTPayload, resourceUri: string): bool
 }
 
 function getClientId(payload: JWTPayload): string | null {
-    const clientId = (payload as { client_id?: unknown }).client_id;
+    const raw = payload as { client_id?: unknown; azp?: unknown };
+    // RFC 9068 names the client in `client_id`; this server also emits `azp`.
+    const clientId = typeof raw.client_id === 'string' && raw.client_id.length > 0
+        ? raw.client_id
+        : raw.azp;
     return typeof clientId === 'string' && clientId.length > 0 ? clientId : null;
 }
 

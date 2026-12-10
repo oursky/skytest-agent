@@ -31,14 +31,21 @@ describe('slack message', () => {
 
     it('resolves base url from SKYTEST_BASE_URL first', () => {
         const previousSkytestBaseUrl = process.env.SKYTEST_BASE_URL;
-        const previousRedirect = process.env.AUTHGEAR_REDIRECT_URI;
 
         process.env.SKYTEST_BASE_URL = 'https://skytest.example.com';
-        process.env.AUTHGEAR_REDIRECT_URI = 'https://auth.example.com/auth-redirect';
 
         expect(resolveSlackAppBaseUrlFromEnv()).toBe('https://skytest.example.com');
 
         process.env.SKYTEST_BASE_URL = previousSkytestBaseUrl;
-        process.env.AUTHGEAR_REDIRECT_URI = previousRedirect;
+    });
+
+    it('returns null when SKYTEST_BASE_URL is unset', () => {
+        const previousSkytestBaseUrl = process.env.SKYTEST_BASE_URL;
+
+        delete process.env.SKYTEST_BASE_URL;
+
+        expect(resolveSlackAppBaseUrlFromEnv()).toBeNull();
+
+        process.env.SKYTEST_BASE_URL = previousSkytestBaseUrl;
     });
 });

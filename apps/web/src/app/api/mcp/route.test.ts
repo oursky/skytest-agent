@@ -102,7 +102,7 @@ beforeEach(async () => {
     publicJwk.alg = 'RS256';
     otherPrivateKey = (await generateKeyPair('RS256')).privateKey;
 
-    process.env.AUTHGEAR_ENDPOINT = ISSUER;
+    process.env.SKYTEST_BASE_URL = ISSUER;
     process.env.MCP_RESOURCE_URI = RESOURCE_URI;
 
     __resetMcpOauthCachesForTests();
@@ -155,7 +155,7 @@ describe('MCP route OAuth authentication', () => {
 
         expect(response.status).toBe(200);
         expect(mocks.userFindUnique).toHaveBeenCalledWith({
-            where: { authId: 'auth-subject-1' },
+            where: { id: 'auth-subject-1' },
             select: { id: true },
         });
 
@@ -248,13 +248,13 @@ describe('MCP route token validation', () => {
         });
     });
 
-    it('accepts the trailing-slash audience form Authgear may issue', async () => {
+    it('accepts the trailing-slash audience form the authorization server may issue', async () => {
         const token = await createToken({ audience: `${RESOURCE_URI}/` });
 
         expect((await POST(mcpRequest({ token }))).status).toBe(200);
     });
 
-    it('accepts the claim shape Authgear actually issues', async () => {
+    it('accepts the claim shape the authorization server actually issues', async () => {
         const token = await createToken({
             audience: [RESOURCE_URI],
             scope: 'openid offline_access read:tools write:tools execute:tools',
