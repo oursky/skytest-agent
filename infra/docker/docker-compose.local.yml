@@ -18,9 +18,10 @@ services:
       - skytest-local-postgres:/var/lib/postgresql/data
 
   minio:
-    # MinIO withdrew its public Docker Hub images, and the official registries require
-    # authentication. Point this at your licensed source or company mirror.
-    image: ${SKYTEST_MINIO_IMAGE:-quay.io/minio/minio:latest}
+    # The community edition has no published image: Docker Hub withdrew it, quay.io serves no
+    # manifest, and dl.min.io returns 410. infra/docker/build-minio-image.sh compiles it from
+    # source into this local tag. Point SKYTEST_MINIO_IMAGE at a company mirror to use another one.
+    image: ${SKYTEST_MINIO_IMAGE:-skytest-minio:local}
     container_name: skytest-local-minio
     restart: unless-stopped
     command: server /data --console-address ":9001"
@@ -34,20 +35,27 @@ services:
       - skytest-local-minio:/data
 
   create-minio-bucket:
-    image: ${SKYTEST_MINIO_MC_IMAGE:-quay.io/minio/mc:latest}
+    # The MinIO client image was withdrawn with the server image, so bucket creation uses the
+    # AWS CLI, which speaks the same S3 API.
+    image: ${SKYTEST_AWS_CLI_IMAGE:-amazon/aws-cli:2.31.0}
     depends_on:
       minio:
         condition: service_started
     restart: "no"
+    environment:
+      AWS_ACCESS_KEY_ID: minioadmin
+      AWS_SECRET_ACCESS_KEY: minioadmin
+      AWS_DEFAULT_REGION: us-east-1
+      AWS_EC2_METADATA_DISABLED: "true"
     entrypoint:
       - /bin/sh
     command:
       - -ec
       - |
-        until /usr/bin/mc alias set local http://minio:9000 minioadmin minioadmin >/dev/null 2>&1; do
+        until aws --endpoint-url http://minio:9000 s3api list-buckets >/dev/null 2>&1; do
           sleep 1
         done
-        /usr/bin/mc mb -p local/skytest-agent >/dev/null 2>&1 || true
+        aws --endpoint-url http://minio:9000 s3api create-bucket --bucket skytest-agent >/dev/null 2>&1 || true
 
 volumes:
   skytest-local-postgres:

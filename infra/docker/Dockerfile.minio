@@ -1,0 +1,27 @@
+# MinIO's community edition is distributed as source only. The Docker Hub images were withdrawn,
+# `quay.io/minio/minio` publishes no manifest, and `dl.min.io` answers 410 for every community
+# release, so there is no image to pull. Upstream now documents building from source, which is
+# what this file does.
+#
+# The build stage compiles with CGO disabled so the result is a static binary that runs on the
+# slim runtime image without extra system packages.
+FROM golang:1.24 AS build
+
+RUN CGO_ENABLED=0 go install github.com/minio/minio@latest
+
+FROM debian:bookworm-slim
+
+# MinIO refuses to share a data directory it cannot own, and the named volume inherits the
+# ownership of the directory that the image ships.
+RUN useradd --system --uid 1000 --create-home --home-dir /home/minio minio \
+    && mkdir -p /data \
+    && chown minio:minio /data
+
+COPY --from=build /go/bin/minio /usr/local/bin/minio
+
+EXPOSE 9000 9001
+
+USER minio
+
+ENTRYPOINT ["/usr/local/bin/minio"]
+CMD ["server", "/data", "--console-address", ":9001"]

@@ -24,14 +24,17 @@ First sign-in creates the account, and the welcome page creates the first team. 
 user, because credential creation belongs to Better Auth and a pre-created user row would block
 that email from ever signing up.
 
-MinIO images require a licensed source:
+MinIO is built from source, because the community edition publishes no image:
 
-- MinIO withdrew its public Docker Hub images (`minio/minio`, `minio/mc` return 404), and both
-  official registries answer `401`, so an anonymous pull fails.
-- Log in once with `docker login <registry>`, and set `SKYTEST_MINIO_IMAGE` and
-  `SKYTEST_MINIO_MC_IMAGE` in `.env.local` when your mirror is not the default.
-- `make services-up` runs a preflight that names this failure instead of surfacing Docker's generic
-  "pull access denied" message.
+- The Docker Hub images (`minio/minio`, `minio/mc`) were withdrawn, `quay.io/minio/minio` serves no
+  manifest, and `dl.min.io` answers `410` for every community release. Upstream now documents
+  building from source as the supported installation path.
+- `infra/docker/build-minio-image.sh` compiles it once into the `skytest-minio:local` tag.
+  `make services-up` runs it through the preflight, and `make minio-image` runs it on demand.
+  The first build compiles MinIO and takes a few minutes; later runs reuse the image.
+- Bucket creation uses the AWS CLI, because the MinIO client image was withdrawn with the server
+  image. Set `SKYTEST_AWS_CLI_IMAGE` to use another CLI image.
+- Set `SKYTEST_MINIO_IMAGE` in `.env.local` to run an image from a company mirror instead.
 
 Binding to a shared internal network:
 

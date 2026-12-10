@@ -8,8 +8,8 @@ CONTROL_PLANE_PORT ?= 3000
 CONTROL_PLANE_HOST ?= 127.0.0.1
 CONTROL_PLANE_URL ?= http://$(CONTROL_PLANE_HOST):$(CONTROL_PLANE_PORT)
 COMPOSE_ARGS := -f $(COMPOSE_FILE) $(if $(COMPOSE_EXTRA_FILE),-f $(COMPOSE_EXTRA_FILE),)
-MINIO_IMAGE ?= quay.io/minio/minio:latest
-MINIO_MC_IMAGE ?= quay.io/minio/mc:latest
+MINIO_LOCAL_IMAGE ?= skytest-minio:local
+AWS_CLI_IMAGE ?= amazon/aws-cli:2.31.0
 
 .PHONY: \
 	help \
@@ -17,6 +17,7 @@ MINIO_MC_IMAGE ?= quay.io/minio/mc:latest
 	clean \
 	clean-data \
 	clean-deps \
+	minio-image \
 	services-preflight \
 	services-up \
 	services-down \
@@ -55,22 +56,26 @@ clean-data: ## Delete ignored local database and uploaded test data
 clean-deps: ## Remove workspace dependencies (run npm install to restore)
 	rm -rf node_modules apps/web/node_modules apps/cli/node_modules apps/macos-runner/node_modules packages/runner-protocol/node_modules
 
-services-preflight: ## Verify the MinIO images are available before starting the stack
+minio-image: ## Build the local MinIO image from source
+	SKYTEST_MINIO_LOCAL_IMAGE=$(MINIO_LOCAL_IMAGE) ./infra/docker/build-minio-image.sh
+
+services-preflight: ## Make sure the images the local stack needs are present
 	@set -a; \
 	[ -f .env.local ] && . ./.env.local; \
 	set +a; \
-	for img in "$${SKYTEST_MINIO_IMAGE:-$(MINIO_IMAGE)}" "$${SKYTEST_MINIO_MC_IMAGE:-$(MINIO_MC_IMAGE)}"; do \
-		docker image inspect "$$img" >/dev/null 2>&1 && continue; \
+	if [ -n "$${SKYTEST_MINIO_IMAGE:-}" ]; then \
+		docker image inspect "$$SKYTEST_MINIO_IMAGE" >/dev/null 2>&1 || docker pull "$$SKYTEST_MINIO_IMAGE" >/dev/null || { \
+			echo "Cannot pull $$SKYTEST_MINIO_IMAGE. Point SKYTEST_MINIO_IMAGE at an image you can pull."; \
+			exit 1; \
+		}; \
+	else \
+		SKYTEST_MINIO_LOCAL_IMAGE=$(MINIO_LOCAL_IMAGE) ./infra/docker/build-minio-image.sh; \
+	fi; \
+	img="$${SKYTEST_AWS_CLI_IMAGE:-$(AWS_CLI_IMAGE)}"; \
+	docker image inspect "$$img" >/dev/null 2>&1 || { \
 		echo "Pulling $$img"; \
-		docker pull "$$img" >/dev/null && continue; \
-		echo ""; \
-		echo "Cannot pull $$img."; \
-		echo "MinIO withdrew its public Docker Hub images and the official registries require"; \
-		echo "authentication, so a plain pull fails. Either log in to the registry that serves"; \
-		echo "your license ('docker login quay.io') or set SKYTEST_MINIO_IMAGE and"; \
-		echo "SKYTEST_MINIO_MC_IMAGE in .env.local to your company mirror."; \
-		exit 1; \
-	done
+		docker pull "$$img" >/dev/null; \
+	}
 
 services-up: services-preflight ## Start local Postgres and MinIO services
 	@set -a; \
