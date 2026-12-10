@@ -25,6 +25,19 @@ export function getBaseUrlOrDefault(): string {
     return readConfigValue('SKYTEST_BASE_URL') || LOCAL_DEV_BASE_URL;
 }
 
+/**
+ * Origins allowed to submit an authentication request. Sign-in is origin checked, so a deployment
+ * reached by more than one hostname (loopback plus a LAN address, say) has to list each one.
+ */
+export function getTrustedOrigins(): string[] {
+    const configured = readConfigValue('SKYTEST_TRUSTED_ORIGINS')
+        .split(',')
+        .map((value) => value.trim())
+        .filter((value) => value.length > 0);
+
+    return configured.length > 0 ? configured : [getBaseUrlOrDefault()];
+}
+
 export function getAuthSecret(): string | undefined {
     return readConfigValue('BETTER_AUTH_SECRET') || undefined;
 }

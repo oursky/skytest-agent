@@ -4,7 +4,12 @@ import { jwt } from 'better-auth/plugins/jwt';
 import { oauthProvider } from '@better-auth/oauth-provider';
 import { prisma } from '@/lib/core/prisma';
 import { MCP_SUPPORTED_SCOPES } from '@/lib/mcp/scope-policy';
-import { getAuthSecret, getBaseUrlOrDefault, getIdentityRuntimeConfig } from '@/lib/security/identity-config';
+import {
+    getAuthSecret,
+    getBaseUrlOrDefault,
+    getIdentityRuntimeConfig,
+    getTrustedOrigins,
+} from '@/lib/security/identity-config';
 
 const identity = getIdentityRuntimeConfig();
 const baseUrl = getBaseUrlOrDefault();
@@ -32,6 +37,7 @@ export const auth = betterAuth({
     appName: 'SkyTest',
     baseURL: baseUrl,
     basePath: '/api/auth',
+    trustedOrigins: getTrustedOrigins(),
     secret: getAuthSecret(),
     database: prismaAdapter(prisma, { provider: 'postgresql' }),
     emailAndPassword: {
