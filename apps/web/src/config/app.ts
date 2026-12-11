@@ -1,4 +1,5 @@
 import { parseBoundedIntEnv } from '@/lib/core/env';
+import { chromeBridgeConfig } from '@/config/chrome-bridge';
 import { PLAYWRIGHT_CODE_BLOCKED_TOKENS } from '@/lib/test-config/playwright-blocked-tokens';
 import { TEST_STATUS } from '@/types';
 
@@ -179,35 +180,6 @@ const midsceneGenerateReport = process.env.SKYTEST_MIDSCENE_GENERATE_REPORT === 
 const midsceneAutoPrintReportMsg = process.env.SKYTEST_MIDSCENE_AUTO_PRINT_REPORT_MSG === 'true';
 const s3ForcePathStyle = parseBooleanEnv('S3_FORCE_PATH_STYLE', false);
 const allowLocalhostTestTargets = parseBooleanEnv('ALLOW_LOCALHOST_TEST_TARGETS', false);
-const chromeBridgeEnabled = parseBooleanEnv('SKYTEST_CHROME_BRIDGE_ENABLED', false);
-const chromeBridgePublicPort = parseBoundedIntEnv({
-    name: 'SKYTEST_CHROME_BRIDGE_PUBLIC_PORT',
-    fallback: 3766,
-    min: 1,
-    max: 65_535,
-});
-const chromeBridgeInternalPort = parseBoundedIntEnv({
-    name: 'SKYTEST_CHROME_BRIDGE_INTERNAL_PORT',
-    fallback: 3767,
-    min: 1,
-    max: 65_535,
-});
-const chromeBridgePairingToken = (process.env.SKYTEST_CHROME_BRIDGE_PAIRING_TOKEN ?? '').trim();
-const chromeBridgePublicHost = (process.env.SKYTEST_CHROME_BRIDGE_PUBLIC_HOST ?? '0.0.0.0').trim();
-const chromeBridgeRequireToken = parseBooleanEnv('SKYTEST_CHROME_BRIDGE_REQUIRE_TOKEN', false);
-const chromeBridgeExtensionIds = (process.env.SKYTEST_CHROME_BRIDGE_ALLOWED_EXTENSION_IDS ?? '')
-    .split(',')
-    .map((id) => id.trim())
-    .filter((id) => id.length > 0);
-const chromeBridgeAllowAnyExtension = chromeBridgeExtensionIds.includes('*');
-const chromeBridgeAllowedExtensionIds = chromeBridgeExtensionIds
-    .filter((id) => id !== '*')
-    .map((id) => `chrome-extension://${id}`);
-const chromeBridgeAllowedHosts = (process.env.SKYTEST_CHROME_BRIDGE_ALLOWED_HOSTS ?? '')
-    .split(',')
-    .map((host) => host.trim())
-    .filter((host) => host.length > 0);
-
 export const config = {
     app: {
         name: 'SkyTest Agent',
@@ -348,17 +320,7 @@ export const config = {
             generateReport: midsceneGenerateReport,
             autoPrintReportMsg: midsceneAutoPrintReportMsg,
         },
-        chromeBridge: {
-            enabled: chromeBridgeEnabled,
-            pairingToken: chromeBridgePairingToken,
-            requireToken: chromeBridgeRequireToken,
-            allowedExtensionOrigins: chromeBridgeAllowedExtensionIds,
-            allowAnyExtensionOrigin: chromeBridgeAllowAnyExtension,
-            publicHost: chromeBridgePublicHost,
-            publicPort: chromeBridgePublicPort,
-            internalPort: chromeBridgeInternalPort,
-            allowedHosts: chromeBridgeAllowedHosts,
-        },
+        chromeBridge: chromeBridgeConfig,
     },
 
     ui: {

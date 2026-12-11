@@ -394,6 +394,21 @@ export default function TargetConfigurationsPanel({
                                                 )}
                                             </div>
                                         </div>
+                                        <div>
+                                            <label className="text-[10px] font-medium text-gray-500 uppercase flex items-center gap-1">
+                                                {t('configs.browser.backend')}
+                                                <InfoHint text={t('configs.browser.backend.hint')} />
+                                            </label>
+                                            <select
+                                                value={cfg.backend ?? 'playwright'}
+                                                onChange={(e) => onUpdateTarget(index, { backend: e.target.value as BrowserConfig['backend'] })}
+                                                className="w-full mt-0.5 px-2 py-1.5 text-xs border border-gray-300 rounded bg-white focus:outline-none focus:ring-1 focus:ring-primary"
+                                                disabled={readOnly}
+                                            >
+                                                <option value="playwright">{t('configs.browser.backend.playwright')}</option>
+                                                <option value="chrome-bridge">{t('configs.browser.backend.chromeBridge')}</option>
+                                            </select>
+                                        </div>
                                         <div className="grid grid-cols-2 gap-2">
                                             <div>
                                                 <label className="text-[10px] font-medium text-gray-500 uppercase">{t('configs.browser.width')}</label>

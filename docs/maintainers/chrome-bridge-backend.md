@@ -176,8 +176,9 @@ extension on `127.0.0.1:3768` without the control plane in the path.
 
 ## Known gaps
 
-- No operator UI yet: pairing code display, live "extension connected" status, and a
-  setup page are not built. The endpoint and status are available from
+- The target configuration panel can now select the backend, so a bridge run can be started
+  from `/run`. Still missing are the pairing code display, a live "extension connected"
+  status, and a setup page. Those values are available from
   `getChromeBridgeHost().getStatus()`.
 - Only one runner laptop can connect at a time (upstream bridge server accepts one client).
 - No permission-scoped pairing tokens: one shared token per control plane.
