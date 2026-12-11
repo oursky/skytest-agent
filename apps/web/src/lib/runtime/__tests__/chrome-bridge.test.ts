@@ -1,0 +1,154 @@
+import { describe, expect, it, afterEach } from 'vitest';
+import http from 'node:http';
+import net from 'node:net';
+
+import { BridgeAuthProxy } from '@/lib/runtime/chrome-bridge/bridge-auth-proxy';
+import { ChromeBridgeError, mapChromeBridgeError } from '@/lib/runtime/chrome-bridge/bridge-errors';
+
+const proxies: BridgeAuthProxy[] = [];
+const servers: http.Server[] = [];
+
+afterEach(async () => {
+    while (proxies.length > 0) {
+        await proxies.pop()?.stop();
+    }
+    while (servers.length > 0) {
+        const server = servers.pop();
+        if (!server) {
+            continue;
+        }
+        await new Promise<void>((resolve) => server.close(() => resolve()));
+    }
+});
+
+async function listenOnFreePort(): Promise<number> {
+    const server = http.createServer((_request, response) => {
+        response.writeHead(200, { 'content-type': 'text/plain' });
+        response.end('upstream');
+    });
+    servers.push(server);
+    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', () => resolve()));
+    const address = server.address();
+    if (!address || typeof address === 'string') {
+        throw new Error('Failed to bind upstream test server');
+    }
+    return address.port;
+}
+
+async function request(port: number, path: string): Promise<{ status: number; body: string }> {
+    return new Promise((resolve, reject) => {
+        const request = http.request(
+            { host: '127.0.0.1', port, path, method: 'GET' },
+            (response) => {
+                let body = '';
+                response.on('data', (chunk) => {
+                    body += chunk;
+                });
+                response.on('end', () => resolve({ status: response.statusCode ?? 0, body }));
+            }
+        );
+        request.on('error', reject);
+        request.end();
+    });
+}
+
+describe('BridgeAuthProxy', () => {
+    it('rejects requests without a valid pairing token', async () => {
+        const upstreamPort = await listenOnFreePort();
+        const proxy = new BridgeAuthProxy({
+            listenHost: '127.0.0.1',
+            listenPort: 0,
+            upstreamHost: '127.0.0.1',
+            upstreamPort,
+            token: 'pairing-token',
+        });
+        proxies.push(proxy);
+
+        await proxy.start();
+
+        const address = (proxy as unknown as { server: http.Server }).server.address();
+        if (!address || typeof address === 'string') {
+            throw new Error('Proxy did not bind');
+        }
+
+        const unauthorized = await request(address.port, '/socket.io/?EIO=4');
+        expect(unauthorized.status).toBe(401);
+
+        const wrongToken = await request(address.port, '/socket.io/?EIO=4&token=wrong');
+        expect(wrongToken.status).toBe(401);
+
+        const authorized = await request(address.port, '/socket.io/?EIO=4&token=pairing-token');
+        expect(authorized.status).toBe(200);
+        expect(authorized.body).toBe('upstream');
+    });
+
+    it('strips the pairing token before forwarding upstream', async () => {
+        const seenUrls: string[] = [];
+        const server = http.createServer((request, response) => {
+            seenUrls.push(request.url ?? '');
+            response.writeHead(200);
+            response.end('ok');
+        });
+        servers.push(server);
+        await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', () => resolve()));
+        const address = server.address();
+        if (!address || typeof address === 'string') {
+            throw new Error('Failed to bind upstream test server');
+        }
+
+        const proxy = new BridgeAuthProxy({
+            listenHost: '127.0.0.1',
+            listenPort: 0,
+            upstreamHost: '127.0.0.1',
+            upstreamPort: address.port,
+            token: 'pairing-token',
+        });
+        proxies.push(proxy);
+        await proxy.start();
+
+        const proxyAddress = (proxy as unknown as { server: http.Server }).server.address();
+        if (!proxyAddress || typeof proxyAddress === 'string') {
+            throw new Error('Proxy did not bind');
+        }
+
+        await request(proxyAddress.port, '/socket.io/?EIO=4&token=pairing-token');
+
+        expect(seenUrls).toHaveLength(1);
+        expect(seenUrls[0]).not.toContain('pairing-token');
+        expect(seenUrls[0]).toContain('EIO=4');
+    });
+});
+
+describe('mapChromeBridgeError', () => {
+    it('maps a missing extension connection', () => {
+        const error = mapChromeBridgeError(new Error('no extension connected after 30000ms (no-client-connected)'));
+        expect(error).toBeInstanceOf(ChromeBridgeError);
+        expect(error.code).toBe('NO_CLIENT_CONNECTED');
+    });
+
+    it('maps a denied approval', () => {
+        const error = mapChromeBridgeError(new Error('Connection denied by user'));
+        expect(error.code).toBe('APPROVAL_DENIED');
+    });
+
+    it('maps a bridge call timeout', () => {
+        const error = mapChromeBridgeError(new Error('Bridge call timeout after 30000ms: connectNewTabWithUrl'));
+        expect(error.code).toBe('BRIDGE_TIMEOUT');
+    });
+
+    it('maps a lost connection', () => {
+        const error = mapChromeBridgeError(new Error('connection lost: transport close'));
+        expect(error.code).toBe('BRIDGE_DISCONNECTED');
+    });
+
+    it('keeps an already mapped error', () => {
+        const original = new ChromeBridgeError('disabled', 'BRIDGE_DISABLED');
+        expect(mapChromeBridgeError(original)).toBe(original);
+    });
+});
+
+describe('net import guard', () => {
+    it('keeps the net module available for upgrade proxies', () => {
+        expect(typeof net.connect).toBe('function');
+    });
+});

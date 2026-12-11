@@ -235,3 +235,19 @@ Use this sequence before changing test steps:
    - `curl -I https://<host>/<path>`
 3. If requests are blocked by the runtime guard, fix network or policy first; do not tweak selectors yet.
 4. Only debug Playwright selectors/assertions after network guard errors are resolved.
+
+## Browser Failure Triage (Chrome Bridge Runs)
+
+Bridge runs drive a remote desktop Chrome and can fail for reasons that have nothing to do
+with the tested product. Check these before touching test steps — see
+[chrome-bridge-backend.md](./chrome-bridge-backend.md) for the full model:
+
+1. Confirm the failure code is `CHROME_BRIDGE_UNAVAILABLE` / `INFRA_BROWSER`. If it is,
+   the run never reached the application and step changes cannot help.
+2. Confirm the extension is in Bridge Mode and connected to the control plane endpoint
+   (with the pairing token) from the same network.
+3. Confirm the operator approved the connection ("Allow" / "Remember this choice");
+   a denial or a 30 s prompt timeout surfaces as `APPROVAL_DENIED`.
+4. Bridge runs have **no SSRF network guard and no console capture**. A bridge run that
+   passes while the Playwright backend fails (or vice versa) is a backend difference, not
+   a product difference — check `SKYTEST_CHROME_BRIDGE_ALLOWED_HOSTS` first.
