@@ -66,6 +66,7 @@ describe('BridgeAuthProxy', () => {
             upstreamPort,
             token: 'pairing-token',
             allowedExtensionOrigins: ['chrome-extension://runner-extension'],
+            allowAnyExtensionOrigin: false,
             requireToken: false,
         });
         proxies.push(proxy);
@@ -109,6 +110,7 @@ describe('BridgeAuthProxy', () => {
             upstreamPort: address.port,
             token: 'pairing-token',
             allowedExtensionOrigins: ['chrome-extension://runner-extension'],
+            allowAnyExtensionOrigin: false,
             requireToken: false,
         });
         proxies.push(proxy);
@@ -137,6 +139,7 @@ describe('BridgeAuthProxy extension origin gating', () => {
             upstreamPort,
             token: 'pairing-token',
             allowedExtensionOrigins: ['chrome-extension://runner-extension'],
+            allowAnyExtensionOrigin: false,
             requireToken,
         });
         proxies.push(proxy);
@@ -178,6 +181,75 @@ describe('BridgeAuthProxy extension origin gating', () => {
             origin: 'chrome-extension://runner-extension',
         });
         expect(response.status).toBe(401);
+    });
+});
+
+describe('BridgeAuthProxy upgrade forwarding', () => {
+    it('forwards a well formed websocket handshake upstream', async () => {
+        const received: string[] = [];
+        const upstream = net.createServer((socket) => {
+            socket.once('data', (chunk) => {
+                received.push(chunk.toString('utf8'));
+                socket.end(
+                    'HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n\r\n'
+                );
+            });
+        });
+        servers.push(upstream as unknown as http.Server);
+        await new Promise<void>((resolve) => upstream.listen(0, '127.0.0.1', () => resolve()));
+        const upstreamAddress = upstream.address();
+        if (!upstreamAddress || typeof upstreamAddress === 'string') {
+            throw new Error('Upstream did not bind');
+        }
+
+        const proxy = new BridgeAuthProxy({
+            listenHost: '127.0.0.1',
+            listenPort: 0,
+            upstreamHost: '127.0.0.1',
+            upstreamPort: upstreamAddress.port,
+            token: 'pairing-token',
+            allowedExtensionOrigins: ['chrome-extension://runner-extension'],
+            allowAnyExtensionOrigin: false,
+            requireToken: false,
+        });
+        proxies.push(proxy);
+        await proxy.start();
+        const address = (proxy as unknown as { server: http.Server }).server.address();
+        if (!address || typeof address === 'string') {
+            throw new Error('Proxy did not bind');
+        }
+
+        const client = net.connect(address.port, '127.0.0.1', () => {
+            client.write(
+                [
+                    'GET /socket.io/?version=1.12.8&EIO=4&transport=websocket HTTP/1.1',
+                    'host: example.ngrok-free.dev',
+                    'origin: chrome-extension://runner-extension',
+                    'connection: Upgrade',
+                    'upgrade: websocket',
+                    'sec-websocket-version: 13',
+                    'sec-websocket-key: dGhlIHNhbXBsZSBub25jZQ==',
+                    '',
+                    '',
+                ].join('\r\n')
+            );
+        });
+        await new Promise<void>((resolve) => {
+            client.on('data', () => resolve());
+            client.on('error', () => resolve());
+            setTimeout(resolve, 2000);
+        });
+        client.destroy();
+
+        expect(received).toHaveLength(1);
+        const raw = received[0];
+        const [requestLine, ...rest] = raw.split('\r\n');
+        expect(
+            requestLine.startsWith('GET /socket.io/?version=1.12.8&EIO=4&transport=websocket HTTP/1.1')
+        ).toBe(true);
+        expect(rest[0]).toContain('origin: chrome-extension://runner-extension');
+        expect(raw).toContain('upgrade: websocket');
+        expect(raw).toContain('sec-websocket-key: dGhlIHNhbXBsZSBub25jZQ==');
     });
 });
 

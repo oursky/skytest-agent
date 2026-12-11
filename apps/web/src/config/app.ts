@@ -195,10 +195,13 @@ const chromeBridgeInternalPort = parseBoundedIntEnv({
 const chromeBridgePairingToken = (process.env.SKYTEST_CHROME_BRIDGE_PAIRING_TOKEN ?? '').trim();
 const chromeBridgePublicHost = (process.env.SKYTEST_CHROME_BRIDGE_PUBLIC_HOST ?? '0.0.0.0').trim();
 const chromeBridgeRequireToken = parseBooleanEnv('SKYTEST_CHROME_BRIDGE_REQUIRE_TOKEN', false);
-const chromeBridgeAllowedExtensionIds = (process.env.SKYTEST_CHROME_BRIDGE_ALLOWED_EXTENSION_IDS ?? '')
+const chromeBridgeExtensionIds = (process.env.SKYTEST_CHROME_BRIDGE_ALLOWED_EXTENSION_IDS ?? '')
     .split(',')
     .map((id) => id.trim())
-    .filter((id) => id.length > 0)
+    .filter((id) => id.length > 0);
+const chromeBridgeAllowAnyExtension = chromeBridgeExtensionIds.includes('*');
+const chromeBridgeAllowedExtensionIds = chromeBridgeExtensionIds
+    .filter((id) => id !== '*')
     .map((id) => `chrome-extension://${id}`);
 const chromeBridgeAllowedHosts = (process.env.SKYTEST_CHROME_BRIDGE_ALLOWED_HOSTS ?? '')
     .split(',')
@@ -350,6 +353,7 @@ export const config = {
             pairingToken: chromeBridgePairingToken,
             requireToken: chromeBridgeRequireToken,
             allowedExtensionOrigins: chromeBridgeAllowedExtensionIds,
+            allowAnyExtensionOrigin: chromeBridgeAllowAnyExtension,
             publicHost: chromeBridgePublicHost,
             publicPort: chromeBridgePublicPort,
             internalPort: chromeBridgeInternalPort,

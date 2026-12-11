@@ -18,6 +18,8 @@ export interface BridgeAuthProxyOptions {
      * used as a credential. Pinning the extension origin is the strongest available gate.
      */
     allowedExtensionOrigins: string[];
+    /** Accept any chrome-extension:// origin. Escape hatch when the unpacked id changes. */
+    allowAnyExtensionOrigin: boolean;
     /** When true, a request without the pairing token is rejected even from an extension. */
     requireToken: boolean;
     tokenQueryParam?: string;
@@ -95,7 +97,8 @@ export class BridgeAuthProxy {
             return false;
         }
 
-        return this.options.allowedExtensionOrigins.length === 0
+        return this.options.allowAnyExtensionOrigin
+            || this.options.allowedExtensionOrigins.length === 0
             || this.options.allowedExtensionOrigins.includes(origin);
     }
 
@@ -111,6 +114,9 @@ export class BridgeAuthProxy {
 
         const server = http.createServer((request, response) => {
             if (!this.isAuthorized(request)) {
+                logger.warn('Rejected an unauthorized bridge request', {
+                    origin: request.headers.origin ?? null,
+                });
                 response.writeHead(401, { 'content-type': 'text/plain' });
                 response.end('Unauthorized');
                 return;
@@ -143,13 +149,15 @@ export class BridgeAuthProxy {
 
         server.on('upgrade', (request, socket, head) => {
             if (!this.isAuthorized(request)) {
+                logger.warn('Rejected an unauthorized bridge handshake', {
+                    origin: request.headers.origin ?? null,
+                });
                 this.rejectUnauthorized(socket);
                 return;
             }
 
             const upstreamSocket = net.connect(this.options.upstreamPort, this.options.upstreamHost, () => {
-                const requestLine = `GET ${stripToken(request.url ?? '/', this.tokenQueryParam)} HTTP/${request.httpVersion}\r\n`;
-                const rawHeaders = request.rawHeaders.reduce((lines, header, index) => {
+                const forwardedHeaders = request.rawHeaders.reduce((lines, header, index) => {
                     if (index % 2 === 1) {
                         return lines;
                     }
@@ -160,13 +168,16 @@ export class BridgeAuthProxy {
                     lines.push(`${header}: ${value}`);
                     return lines;
                 }, [] as string[]);
-                const headers = [
-                    requestLine,
-                    ...rawHeaders,
+
+                // Each header line is joined with CRLF and the block is terminated by a single
+                // empty line. Appending CRLF to the request line as well would emit a blank line
+                // that ends the header block, and the upstream would see no headers at all.
+                const requestLines = [
+                    `GET ${stripToken(request.url ?? '/', this.tokenQueryParam)} HTTP/${request.httpVersion}`,
+                    ...forwardedHeaders,
                     `host: ${this.options.upstreamHost}:${this.options.upstreamPort}`,
-                    '\r\n',
-                ].join('\r\n');
-                upstreamSocket.write(headers);
+                ];
+                upstreamSocket.write(`${requestLines.join('\r\n')}\r\n\r\n`);
                 if (head && head.length > 0) {
                     upstreamSocket.write(head);
                 }

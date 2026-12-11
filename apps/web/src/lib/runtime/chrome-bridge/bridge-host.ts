@@ -109,6 +109,7 @@ export class ChromeBridgeHost {
             upstreamPort: this.bridgeConfig.internalPort,
             token: this.bridgeConfig.pairingToken,
             allowedExtensionOrigins: this.bridgeConfig.allowedExtensionOrigins,
+            allowAnyExtensionOrigin: this.bridgeConfig.allowAnyExtensionOrigin,
             requireToken: this.bridgeConfig.requireToken,
         });
 
@@ -119,6 +120,7 @@ export class ChromeBridgeHost {
             publicPort: this.bridgeConfig.publicPort,
             requireToken: this.bridgeConfig.requireToken,
             allowedExtensionOrigins: this.bridgeConfig.allowedExtensionOrigins,
+            allowAnyExtensionOrigin: this.bridgeConfig.allowAnyExtensionOrigin,
         });
         if (!this.bridgeConfig.requireToken && this.bridgeConfig.allowedExtensionOrigins.length === 0) {
             logger.warn(
