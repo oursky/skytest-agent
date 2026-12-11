@@ -40,7 +40,14 @@ async function main() {
         // approve ahead of time; the upstream server only accepts one client at a time.
         try {
             await getChromeBridgeHost().start();
-            logger.info('Chrome Bridge endpoint listening', getChromeBridgeHost().getStatus());
+            const status = getChromeBridgeHost().getStatus();
+            // The public endpoint embeds the pairing token; log only the shape of it.
+            logger.info('Chrome Bridge endpoint listening', {
+                enabled: status.enabled,
+                configured: status.configured,
+                connected: status.connected,
+                publicEndpoint: status.publicEndpoint.replace(/token=.*$/, 'token=<redacted>'),
+            });
         } catch (error) {
             logger.error('Failed to open the Chrome Bridge endpoint', {
                 error: error instanceof Error ? error.message : String(error),

@@ -73,7 +73,10 @@ function probe(): Promise<void> {
         .then(async (unauthenticated) => {
             console.log(`  without token -> HTTP ${unauthenticated} (expected 401)`);
             const authenticated = await request(`/socket.io/?EIO=4&token=${encodeURIComponent(token)}`);
-            console.log(`  with token    -> HTTP ${authenticated} (404 means the proxy forwarded to the bridge server, which is up)`);
+            const authenticatedMeaning = authenticated === 502
+                ? 'the proxy is up and the bridge server binds when a run starts'
+                : 'the proxy forwarded the request to the bridge server';
+            console.log(`  with token    -> HTTP ${authenticated} (${authenticatedMeaning})`);
             if (unauthenticated !== 401) {
                 console.error('The endpoint answered without a token. Do not expose it before fixing the pairing token.');
                 process.exitCode = 1;

@@ -85,3 +85,6 @@ plans/
 
 # Local superpowers planning artifacts
 docs/superpowers/
+
+# Local CLI downloads (ngrok, etc.)
+.tools/

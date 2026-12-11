@@ -79,15 +79,20 @@ targets to one backend, and `normalizeBrowserConfig()` defaults it to `playwrigh
 | `SKYTEST_CHROME_BRIDGE_INTERNAL_PORT` | `3767` | Loopback port of the upstream bridge server. |
 | `SKYTEST_CHROME_BRIDGE_ALLOWED_HOSTS` | empty (no restriction) | Comma-separated host allowlist for bridge runs. Recommended in production. |
 
-The endpoint opens when the **browser worker** starts (`make dev` sets
-`SKYTEST_BROWSER_WORKER=true`), so a runner laptop can connect and be approved before the
-first run. Runs execute in that worker process; the web process does not bind the bridge
-port. Verify the endpoint with:
+The authenticated proxy opens when the **browser worker** starts (`make dev` sets
+`SKYTEST_BROWSER_WORKER=true`). The upstream bridge server it forwards to binds only while
+a run holds a connection, because it is created per run. A runner laptop therefore keeps
+retrying (the extension retries every 3 s) and connects when the run begins, which is also
+when the approval prompt appears. Runs execute in that worker process; the web process
+never binds the bridge port. Verify the endpoint with:
 
 ```bash
 set -a; . ./.env.local; set +a
 npm run --workspace @skytest/web smoke:chrome-bridge probe
 ```
+
+The probe reports `401` without a token (expected) and `502` with one while no run is
+active, because the upstream server is not bound yet.
 
 The same script has a `direct <url>` mode for the laptop itself, which attaches to the
 extension on `127.0.0.1:3768` without the control plane in the path.
