@@ -35,10 +35,14 @@ async function listenOnFreePort(): Promise<number> {
     return address.port;
 }
 
-async function request(port: number, path: string): Promise<{ status: number; body: string }> {
+async function request(
+    port: number,
+    path: string,
+    headers: Record<string, string> = {}
+): Promise<{ status: number; body: string }> {
     return new Promise((resolve, reject) => {
         const request = http.request(
-            { host: '127.0.0.1', port, path, method: 'GET' },
+            { host: '127.0.0.1', port, path, method: 'GET', headers },
             (response) => {
                 let body = '';
                 response.on('data', (chunk) => {
@@ -61,6 +65,8 @@ describe('BridgeAuthProxy', () => {
             upstreamHost: '127.0.0.1',
             upstreamPort,
             token: 'pairing-token',
+            allowedExtensionOrigins: ['chrome-extension://runner-extension'],
+            requireToken: false,
         });
         proxies.push(proxy);
 
@@ -102,6 +108,8 @@ describe('BridgeAuthProxy', () => {
             upstreamHost: '127.0.0.1',
             upstreamPort: address.port,
             token: 'pairing-token',
+            allowedExtensionOrigins: ['chrome-extension://runner-extension'],
+            requireToken: false,
         });
         proxies.push(proxy);
         await proxy.start();
@@ -116,6 +124,60 @@ describe('BridgeAuthProxy', () => {
         expect(seenUrls).toHaveLength(1);
         expect(seenUrls[0]).not.toContain('pairing-token');
         expect(seenUrls[0]).toContain('EIO=4');
+    });
+});
+
+describe('BridgeAuthProxy extension origin gating', () => {
+    async function startProxy(requireToken: boolean) {
+        const upstreamPort = await listenOnFreePort();
+        const proxy = new BridgeAuthProxy({
+            listenHost: '127.0.0.1',
+            listenPort: 0,
+            upstreamHost: '127.0.0.1',
+            upstreamPort,
+            token: 'pairing-token',
+            allowedExtensionOrigins: ['chrome-extension://runner-extension'],
+            requireToken,
+        });
+        proxies.push(proxy);
+        await proxy.start();
+        const address = (proxy as unknown as { server: http.Server }).server.address();
+        if (!address || typeof address === 'string') {
+            throw new Error('Proxy did not bind');
+        }
+        return address.port;
+    }
+
+    it('accepts the pinned extension origin without a token', async () => {
+        const port = await startProxy(false);
+        const response = await request(port, '/socket.io/?EIO=4&transport=websocket', {
+            origin: 'chrome-extension://runner-extension',
+        });
+        expect(response.status).toBe(200);
+    });
+
+    it('rejects an unpinned extension origin', async () => {
+        const port = await startProxy(false);
+        const response = await request(port, '/socket.io/?EIO=4&transport=websocket', {
+            origin: 'chrome-extension://someone-else',
+        });
+        expect(response.status).toBe(401);
+    });
+
+    it('rejects a browser origin', async () => {
+        const port = await startProxy(false);
+        const response = await request(port, '/socket.io/?EIO=4&transport=websocket', {
+            origin: 'https://evil.example',
+        });
+        expect(response.status).toBe(401);
+    });
+
+    it('rejects the extension origin when a token is required', async () => {
+        const port = await startProxy(true);
+        const response = await request(port, '/socket.io/?EIO=4&transport=websocket', {
+            origin: 'chrome-extension://runner-extension',
+        });
+        expect(response.status).toBe(401);
     });
 });
 

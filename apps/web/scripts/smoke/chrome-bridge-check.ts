@@ -59,26 +59,40 @@ function probe(): Promise<void> {
         return Promise.resolve();
     }
 
-    const request = (path: string): Promise<number> =>
+    const request = (path: string, origin?: string): Promise<number> =>
         new Promise((resolve, reject) => {
-            const req = http.request({ host: probeHost, port, path, method: 'GET' }, (response) => {
+            const req = http.request(
+                { host: probeHost, port, path, method: 'GET', headers: origin ? { origin } : {} },
+                (response) => {
                 response.resume();
                 resolve(response.statusCode ?? 0);
-            });
+                }
+            );
             req.on('error', reject);
             req.end();
         });
 
+    const extensionIds = (process.env.SKYTEST_CHROME_BRIDGE_ALLOWED_EXTENSION_IDS ?? '')
+        .split(',')
+        .map((id) => id.trim())
+        .filter((id) => id.length > 0);
+
     return request('/socket.io/?EIO=4')
         .then(async (unauthenticated) => {
-            console.log(`  without token -> HTTP ${unauthenticated} (expected 401)`);
+            console.log(`  no origin       -> HTTP ${unauthenticated} (expected 401)`);
             const authenticated = await request(`/socket.io/?EIO=4&token=${encodeURIComponent(token)}`);
             const authenticatedMeaning = authenticated === 502
                 ? 'the proxy is up and the bridge server binds when a run starts'
                 : 'the proxy forwarded the request to the bridge server';
-            console.log(`  with token    -> HTTP ${authenticated} (${authenticatedMeaning})`);
+            console.log(`  token in query  -> HTTP ${authenticated} (${authenticatedMeaning})`);
+            if (extensionIds.length > 0) {
+                const asExtension = await request('/socket.io/?EIO=4&transport=websocket', `chrome-extension://${extensionIds[0]}`);
+                console.log(`  pinned extension -> HTTP ${asExtension} (502 means accepted, upstream dormant)`);
+            }
+            const wrongExtension = await request('/socket.io/?EIO=4&transport=websocket', 'chrome-extension://wrong-extension');
+            console.log(`  wrong extension  -> HTTP ${wrongExtension} (expected 401)`);
             if (unauthenticated !== 401) {
-                console.error('The endpoint answered without a token. Do not expose it before fixing the pairing token.');
+                console.error('The endpoint answered without an origin. Do not expose it before fixing the bridge gate.');
                 process.exitCode = 1;
             }
         })

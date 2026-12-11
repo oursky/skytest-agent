@@ -12,6 +12,14 @@ export interface BridgeAuthProxyOptions {
     upstreamHost: string;
     upstreamPort: number;
     token: string;
+    /**
+     * Origins the extension may present. The published extension always sends its own
+     * socket.io query, so a URL query token is dropped before the handshake and cannot be
+     * used as a credential. Pinning the extension origin is the strongest available gate.
+     */
+    allowedExtensionOrigins: string[];
+    /** When true, a request without the pairing token is rejected even from an extension. */
+    requireToken: boolean;
     tokenQueryParam?: string;
 }
 
@@ -72,11 +80,23 @@ export class BridgeAuthProxy {
     }
 
     private isAuthorized(request: http.IncomingMessage): boolean {
-        if (!this.options.token) {
+        const origin = request.headers.origin;
+        const token = this.extractToken(request.url, request.headers);
+
+        if (this.options.token && token && safeEquals(token, this.options.token)) {
+            return true;
+        }
+
+        if (this.options.requireToken) {
             return false;
         }
-        const token = this.extractToken(request.url, request.headers);
-        return safeEquals(token, this.options.token);
+
+        if (!origin || !origin.startsWith('chrome-extension://')) {
+            return false;
+        }
+
+        return this.options.allowedExtensionOrigins.length === 0
+            || this.options.allowedExtensionOrigins.includes(origin);
     }
 
     private rejectUnauthorized(socket: Duplex): void {

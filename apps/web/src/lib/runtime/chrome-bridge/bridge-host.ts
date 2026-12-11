@@ -108,12 +108,23 @@ export class ChromeBridgeHost {
             upstreamHost: '127.0.0.1',
             upstreamPort: this.bridgeConfig.internalPort,
             token: this.bridgeConfig.pairingToken,
+            allowedExtensionOrigins: this.bridgeConfig.allowedExtensionOrigins,
+            requireToken: this.bridgeConfig.requireToken,
         });
 
         await proxy.start();
         this.proxy = proxy;
         this.installRejectionGuard();
-        logger.info('Chrome Bridge host ready', { publicPort: this.bridgeConfig.publicPort });
+        logger.info('Chrome Bridge host ready', {
+            publicPort: this.bridgeConfig.publicPort,
+            requireToken: this.bridgeConfig.requireToken,
+            allowedExtensionOrigins: this.bridgeConfig.allowedExtensionOrigins,
+        });
+        if (!this.bridgeConfig.requireToken && this.bridgeConfig.allowedExtensionOrigins.length === 0) {
+            logger.warn(
+                'Chrome Bridge accepts any chrome-extension:// origin. Set SKYTEST_CHROME_BRIDGE_ALLOWED_EXTENSION_IDS to pin the runner extension.'
+            );
+        }
     }
 
     async stop(): Promise<void> {

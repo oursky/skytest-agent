@@ -74,10 +74,26 @@ targets to one backend, and `normalizeBrowserConfig()` defaults it to `playwrigh
 |---|---|---|
 | `SKYTEST_CHROME_BRIDGE_ENABLED` | `false` | Enables the backend. Disabled backends are rejected at dispatch. |
 | `SKYTEST_CHROME_BRIDGE_PAIRING_TOKEN` | empty (required) | Shared secret the extension must present. |
+| `SKYTEST_CHROME_BRIDGE_ALLOWED_EXTENSION_IDS` | empty (any `chrome-extension://` origin) | Comma-separated extension ids allowed to connect. Pin the runner extension here. |
+| `SKYTEST_CHROME_BRIDGE_REQUIRE_TOKEN` | `false` | Reject extension connections that carry no pairing token. |
 | `SKYTEST_CHROME_BRIDGE_PUBLIC_HOST` | `0.0.0.0` | Interface the authenticated proxy binds to. |
 | `SKYTEST_CHROME_BRIDGE_PUBLIC_PORT` | `3766` | Port the extension connects to. |
 | `SKYTEST_CHROME_BRIDGE_INTERNAL_PORT` | `3767` | Loopback port of the upstream bridge server. |
 | `SKYTEST_CHROME_BRIDGE_ALLOWED_HOSTS` | empty (no restriction) | Comma-separated host allowlist for bridge runs. Recommended in production. |
+
+### How the endpoint authenticates
+
+The published extension cannot present a credential. Its socket.io client always sends its
+own `query`, and socket.io-client only copies a URL query when no query is set, so a
+`?token=` in the Bridge Server URL is silently dropped before the handshake. Treating the
+token as the only gate therefore rejects every real extension connection.
+
+The proxy accepts a request when either the pairing token matches, or, with
+`SKYTEST_CHROME_BRIDGE_REQUIRE_TOKEN=false`, the `Origin` header is a `chrome-extension://`
+origin listed in `SKYTEST_CHROME_BRIDGE_ALLOWED_EXTENSION_IDS`. Browser origins and
+tokenless non-extension clients are rejected. Pinning the extension id is the strongest gate
+the upstream transport allows, and it is why the id must be configured before the endpoint
+is exposed beyond a private network.
 
 The authenticated proxy opens when the **browser worker** starts (`make dev` sets
 `SKYTEST_BROWSER_WORKER=true`). The upstream bridge server it forwards to binds only while
