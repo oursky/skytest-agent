@@ -5,6 +5,7 @@ import { registerSlackSubscriber, registerSlackGroupSubscriber } from '@/lib/int
 import { dispatchQueuedBrowserRuns } from '@/lib/runtime/browser-run-dispatcher';
 import { abortInactiveLocalBrowserRuns } from '@/lib/runtime/local-browser-runner';
 import { registerRunSessionRollupSubscriber } from '@/lib/runtime/run-session-service';
+import { getChromeBridgeHost } from '@/lib/runtime/chrome-bridge/bridge-host';
 import { createWakeableSleeper, createWorkerShutdownController } from '@/workers/loop-utils';
 
 const logger = createLogger('worker:browser-runner');
@@ -33,6 +34,19 @@ async function main() {
         maxDispatchIntervalMs: appConfig.browserWorker.maxDispatchIntervalMs,
         maxDispatchesPerCycle: appConfig.browserWorker.maxDispatchesPerCycle,
     });
+
+    if (appConfig.test.chromeBridge.enabled) {
+        // Open the bridge endpoint before the first run so a runner laptop can connect and
+        // approve ahead of time; the upstream server only accepts one client at a time.
+        try {
+            await getChromeBridgeHost().start();
+            logger.info('Chrome Bridge endpoint listening', getChromeBridgeHost().getStatus());
+        } catch (error) {
+            logger.error('Failed to open the Chrome Bridge endpoint', {
+                error: error instanceof Error ? error.message : String(error),
+            });
+        }
+    }
 
     let nextDispatchIntervalMs = appConfig.browserWorker.dispatchIntervalMs;
     while (!shutdown.isShutdownRequested()) {
@@ -81,6 +95,9 @@ void main().catch((error) => {
     logger.error('Browser runner worker crashed', error);
     process.exitCode = 1;
 }).finally(async () => {
+    await getChromeBridgeHost().stop().catch((error) => {
+        logger.warn('Failed to stop the Chrome Bridge endpoint', error);
+    });
     try {
         await prisma.$disconnect();
     } catch (disconnectError) {
