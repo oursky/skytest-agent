@@ -275,6 +275,21 @@ describe('mapChromeBridgeError', () => {
         expect(error.code).toBe('BRIDGE_DISCONNECTED');
     });
 
+    it('explains a dropped connection during pairing as a missed approval', () => {
+        const error = mapChromeBridgeError(new Error('Connection lost, reason: client namespace disconnect'), {
+            phase: 'connect',
+        });
+        expect(error.code).toBe('APPROVAL_DENIED');
+        expect(error.message).toContain('30 seconds');
+    });
+
+    it('keeps a run-time disconnect as a disconnect', () => {
+        const error = mapChromeBridgeError(new Error('Connection lost, reason: client namespace disconnect'), {
+            phase: 'run',
+        });
+        expect(error.code).toBe('BRIDGE_DISCONNECTED');
+    });
+
     it('keeps an already mapped error', () => {
         const original = new ChromeBridgeError('disabled', 'BRIDGE_DISABLED');
         expect(mapChromeBridgeError(original)).toBe(original);

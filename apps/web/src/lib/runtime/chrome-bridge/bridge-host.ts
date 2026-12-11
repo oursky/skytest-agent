@@ -167,7 +167,7 @@ export class ChromeBridgeHost {
         } catch (error) {
             this.agent = null;
             await agent.destroy(true).catch(() => undefined);
-            throw mapChromeBridgeError(error);
+            throw mapChromeBridgeError(error, { phase: 'connect' });
         }
 
         return agent;

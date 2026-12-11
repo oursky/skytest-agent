@@ -29,7 +29,15 @@ const DISCONNECT_PATTERNS = [/connection lost/i, /socket hang up/i, /disconnect/
  * errors are infrastructure failures, never application failures, so they must not be
  * attributed to the system under test.
  */
-export function mapChromeBridgeError(error: unknown): ChromeBridgeError {
+export interface MapChromeBridgeErrorOptions {
+    /** Where the failure happened. During connect, the extension's approval prompt is the likely cause. */
+    phase?: 'connect' | 'run';
+}
+
+export function mapChromeBridgeError(
+    error: unknown,
+    options?: MapChromeBridgeErrorOptions
+): ChromeBridgeError {
     if (error instanceof ChromeBridgeError) {
         return error;
     }
@@ -54,6 +62,13 @@ export function mapChromeBridgeError(error: unknown): ChromeBridgeError {
         return new ChromeBridgeError(
             `The Chrome extension did not respond in time: ${message}`,
             'BRIDGE_TIMEOUT'
+        );
+    }
+
+    if (options?.phase === 'connect' && DISCONNECT_PATTERNS.some((pattern) => pattern.test(message))) {
+        return new ChromeBridgeError(
+            'The Chrome extension dropped the connection while pairing. Approve the prompt within 30 seconds, or tick "Remember this choice", then run again.',
+            'APPROVAL_DENIED'
         );
     }
 
