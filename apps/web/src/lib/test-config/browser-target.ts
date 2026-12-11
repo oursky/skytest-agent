@@ -61,6 +61,9 @@ export function normalizeBrowserConfig(configValue: Partial<BrowserConfig>): Bro
         height: configValue.height,
     });
     const loginFlowId = typeof configValue.loginFlowId === 'string' ? configValue.loginFlowId.trim() : '';
+    const backend = configValue.backend === 'chrome-bridge' || configValue.backend === 'playwright'
+        ? configValue.backend
+        : undefined;
     return {
         name: configValue.name,
         url: configValue.url || '',
@@ -69,5 +72,6 @@ export function normalizeBrowserConfig(configValue: Partial<BrowserConfig>): Bro
         ...(loginFlowId ? { loginFlowId } : {}),
         ...(typeof configValue.reuseGroupSession === 'boolean' ? { reuseGroupSession: configValue.reuseGroupSession } : {}),
         ...(typeof configValue.webauthnVirtualAuthenticator === 'boolean' ? { webauthnVirtualAuthenticator: configValue.webauthnVirtualAuthenticator } : {}),
+        ...(backend ? { backend } : {}),
     };
 }

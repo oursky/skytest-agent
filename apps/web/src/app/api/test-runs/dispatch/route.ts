@@ -31,6 +31,10 @@ import {
     BROWSER_EXECUTION_CAPABILITY,
 } from '@/lib/runners/constants';
 import { RUN_TRIGGER_SOURCE, TEST_CASE_KIND, TEST_STATUS, type BrowserConfig, type ResolvedConfig, type TargetConfig, type TestStep } from '@/types';
+import {
+    resolveBrowserBackendKind,
+    validateBrowserBackendSupport,
+} from '@/lib/runtime/browser-backend-capabilities';
 import { guardTestCaseRouteRequest } from '@/lib/security/test-case-route-access';
 import { createRunSession, resolveLoginFlowIds } from '@/lib/runtime/run-session-service';
 import { apiError } from '@/lib/security/api-route-standards';
@@ -296,6 +300,34 @@ export async function POST(request: Request) {
                 status: 400,
                 code: 'VALIDATION_ERROR',
                 error: urlValidationError,
+            });
+        }
+
+        const backendTargetConfigs: Record<string, BrowserConfig | TargetConfig> =
+            browserConfig && Object.keys(browserConfig).length > 0
+                ? browserConfig
+                : url
+                    ? { main: { url } as BrowserConfig }
+                    : {};
+        const backendKind = resolveBrowserBackendKind(backendTargetConfigs);
+        if (backendKind === 'chrome-bridge' && !appConfig.test.chromeBridge.enabled) {
+            return apiError({
+                status: 400,
+                code: 'VALIDATION_ERROR',
+                error: 'The Chrome Bridge backend is disabled on this control plane.',
+            });
+        }
+        const backendValidationError = validateBrowserBackendSupport({
+            targetConfigs: backendTargetConfigs,
+            steps: config.steps ?? [],
+            backendKind,
+            bridgeAllowedHosts: appConfig.test.chromeBridge.allowedHosts,
+        });
+        if (backendValidationError) {
+            return apiError({
+                status: 400,
+                code: 'VALIDATION_ERROR',
+                error: backendValidationError,
             });
         }
 

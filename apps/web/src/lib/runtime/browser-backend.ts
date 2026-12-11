@@ -1,13 +1,13 @@
-import type { Page } from 'playwright';
+import type { BrowserContext, Page } from 'playwright';
 import type { BrowserNetworkGuard } from '@/lib/runtime/browser-network-guard';
-import type { BrowserConfig, BrowserStorageState, TestEvent } from '@/types';
+import type { BrowserBackendKind, BrowserConfig, BrowserStorageState, TestEvent } from '@/types';
 
 /**
  * Browser backends drive a real browser for AI steps. The Playwright backend owns a
  * headless Chromium it launches itself; the Chrome Bridge backend drives a desktop
  * Chrome that a human controls through the Midscene extension.
  */
-export type BrowserBackendKind = 'playwright' | 'chrome-bridge';
+export type { BrowserBackendKind };
 
 export interface BrowserBackendCapabilities {
     /** Playwright `Page` API is available, so `playwright-code` steps can execute. */
@@ -43,6 +43,8 @@ export interface BrowserTargetHandle {
     agent: BrowserAgentLike;
     /** Only Playwright-family backends expose a real Playwright page. */
     page?: Page;
+    /** Only Playwright-family backends expose a real Playwright context. */
+    context?: BrowserContext;
     networkGuard?: BrowserNetworkGuard;
     navigate(url: string): Promise<void>;
     screenshot(): Promise<BrowserScreenshot | null>;

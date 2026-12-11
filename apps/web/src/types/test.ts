@@ -14,7 +14,10 @@ export interface BrowserConfig {
     loginFlowId?: string;        // TestCase id (kind=LOGIN_FLOW) to run as a login prefix
     reuseGroupSession?: boolean;  // continue a test group's live session instead of re-logging in
     webauthnVirtualAuthenticator?: boolean; // install a virtual WebAuthn authenticator so passkey ceremonies work headlessly
+    backend?: BrowserBackendKind; // which browser backend drives this target (default: playwright)
 }
+
+export type BrowserBackendKind = 'playwright' | 'chrome-bridge';
 
 export const TEST_CASE_KIND = {
     TEST: 'TEST',
@@ -31,6 +34,7 @@ export interface BrowserTargetConfig {
     url: string;
     width: number;
     height: number;
+    backend?: BrowserBackendKind;
 }
 
 export interface AndroidEmulatorProfileSelector {
@@ -121,6 +125,7 @@ export interface RunTestOptions {
 
 export type TestFailureCategory =
     | 'INFRA_NETWORK'
+    | 'INFRA_BROWSER'
     | 'TEST_ASSERTION'
     | 'TEST_SCRIPT'
     | 'CONFIGURATION'
@@ -130,6 +135,7 @@ export type TestFailureCategory =
 export type TestFailureCode =
     | 'DNS_RESOLUTION_FAILED'
     | 'NETWORK_REQUEST_BLOCKED'
+    | 'CHROME_BRIDGE_UNAVAILABLE'
     | 'AI_ASSERTION_FAILED'
     | 'PLAYWRIGHT_ASSERTION_FAILED'
     | 'PLAYWRIGHT_CODE_FAILED'

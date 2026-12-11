@@ -25,6 +25,7 @@ const nextConfig: NextConfig = {
   serverExternalPackages: [
     '@silvia-odwyer/photon-node',
     '@midscene/web',
+    '@midscene/web/bridge-mode',
     '@midscene/core',
     '@midscene/android',
     '@midscene/shared',

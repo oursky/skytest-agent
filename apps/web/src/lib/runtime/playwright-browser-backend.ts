@@ -1,4 +1,4 @@
-import { chromium, type Browser, type BrowserContext, type Page } from 'playwright';
+import { chromium, type Browser, type Page } from 'playwright';
 import { PlaywrightAgent } from '@midscene/web/playwright';
 import { config } from '@/config/app';
 import { ConfigurationError } from '@/lib/core/errors';
@@ -80,6 +80,7 @@ export class PlaywrightBrowserBackend implements BrowserBackend {
             targetId,
             agent: PLACEHOLDER_AGENT,
             page,
+            context,
             networkGuard,
             navigate: async (url: string) => {
                 await page.goto(url, {

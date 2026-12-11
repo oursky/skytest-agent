@@ -1,0 +1,191 @@
+import http from 'node:http';
+import net from 'node:net';
+import type { Duplex } from 'node:stream';
+import { timingSafeEqual } from 'node:crypto';
+import { createLogger } from '@/lib/core/logger';
+
+const logger = createLogger('runtime:chrome-bridge-proxy');
+
+export interface BridgeAuthProxyOptions {
+    listenHost: string;
+    listenPort: number;
+    upstreamHost: string;
+    upstreamPort: number;
+    token: string;
+    tokenQueryParam?: string;
+}
+
+function safeEquals(left: string, right: string): boolean {
+    const leftBuffer = Buffer.from(left);
+    const rightBuffer = Buffer.from(right);
+    if (leftBuffer.length !== rightBuffer.length) {
+        return false;
+    }
+    return timingSafeEqual(leftBuffer, rightBuffer);
+}
+
+function stripToken(url: string, tokenQueryParam: string): string {
+    const [path, query] = url.split('?');
+    if (!query) {
+        return path;
+    }
+    const params = new URLSearchParams(query);
+    params.delete(tokenQueryParam);
+    const serialized = params.toString();
+    return serialized ? `${path}?${serialized}` : path;
+}
+
+/**
+ * Authenticating front door for the Midscene bridge server.
+ *
+ * The upstream bridge server accepts any client whose origin starts with
+ * `chrome-extension://` and has no notion of credentials, so it must never be exposed
+ * to a network directly. This proxy terminates the public endpoint, checks a shared
+ * pairing token, and forwards the raw socket.io traffic to the loopback bridge server.
+ * The extension therefore never talks to the bridge server itself.
+ */
+export class BridgeAuthProxy {
+    private readonly options: BridgeAuthProxyOptions;
+    private server: http.Server | null = null;
+
+    constructor(options: BridgeAuthProxyOptions) {
+        this.options = options;
+    }
+
+    private get tokenQueryParam(): string {
+        return this.options.tokenQueryParam ?? 'token';
+    }
+
+    private extractToken(requestUrl: string | undefined, headers: http.IncomingHttpHeaders): string {
+        const headerToken = headers['x-skytest-bridge-token'];
+        if (typeof headerToken === 'string' && headerToken.length > 0) {
+            return headerToken;
+        }
+        if (!requestUrl) {
+            return '';
+        }
+        const queryIndex = requestUrl.indexOf('?');
+        if (queryIndex === -1) {
+            return '';
+        }
+        return new URLSearchParams(requestUrl.slice(queryIndex + 1)).get(this.tokenQueryParam) ?? '';
+    }
+
+    private isAuthorized(request: http.IncomingMessage): boolean {
+        if (!this.options.token) {
+            return false;
+        }
+        const token = this.extractToken(request.url, request.headers);
+        return safeEquals(token, this.options.token);
+    }
+
+    private rejectUnauthorized(socket: Duplex): void {
+        socket.write('HTTP/1.1 401 Unauthorized\r\nConnection: close\r\n\r\n');
+        socket.destroy();
+    }
+
+    async start(): Promise<void> {
+        if (this.server) {
+            return;
+        }
+
+        const server = http.createServer((request, response) => {
+            if (!this.isAuthorized(request)) {
+                response.writeHead(401, { 'content-type': 'text/plain' });
+                response.end('Unauthorized');
+                return;
+            }
+
+            const upstreamRequest = http.request(
+                {
+                    host: this.options.upstreamHost,
+                    port: this.options.upstreamPort,
+                    method: request.method,
+                    path: stripToken(request.url ?? '/', this.tokenQueryParam),
+                    headers: { ...request.headers, host: `${this.options.upstreamHost}:${this.options.upstreamPort}` },
+                },
+                (upstreamResponse) => {
+                    response.writeHead(upstreamResponse.statusCode ?? 502, upstreamResponse.headers);
+                    upstreamResponse.pipe(response);
+                }
+            );
+
+            upstreamRequest.on('error', (error) => {
+                logger.warn('Bridge proxy upstream request failed', { error: error.message });
+                if (!response.headersSent) {
+                    response.writeHead(502, { 'content-type': 'text/plain' });
+                }
+                response.end('Bridge server unavailable');
+            });
+
+            request.pipe(upstreamRequest);
+        });
+
+        server.on('upgrade', (request, socket, head) => {
+            if (!this.isAuthorized(request)) {
+                this.rejectUnauthorized(socket);
+                return;
+            }
+
+            const upstreamSocket = net.connect(this.options.upstreamPort, this.options.upstreamHost, () => {
+                const requestLine = `GET ${stripToken(request.url ?? '/', this.tokenQueryParam)} HTTP/${request.httpVersion}\r\n`;
+                const rawHeaders = request.rawHeaders.reduce((lines, header, index) => {
+                    if (index % 2 === 1) {
+                        return lines;
+                    }
+                    const value = request.rawHeaders[index + 1];
+                    if (header.toLowerCase() === 'host') {
+                        return lines;
+                    }
+                    lines.push(`${header}: ${value}`);
+                    return lines;
+                }, [] as string[]);
+                const headers = [
+                    requestLine,
+                    ...rawHeaders,
+                    `host: ${this.options.upstreamHost}:${this.options.upstreamPort}`,
+                    '\r\n',
+                ].join('\r\n');
+                upstreamSocket.write(headers);
+                if (head && head.length > 0) {
+                    upstreamSocket.write(head);
+                }
+                upstreamSocket.pipe(socket);
+                socket.pipe(upstreamSocket);
+            });
+
+            upstreamSocket.on('error', (error) => {
+                logger.warn('Bridge proxy upstream socket failed', { error: error.message });
+                socket.destroy();
+            });
+            socket.on('error', () => {
+                upstreamSocket.destroy();
+            });
+        });
+
+        await new Promise<void>((resolve, reject) => {
+            server.once('error', reject);
+            server.listen(this.options.listenPort, this.options.listenHost, () => {
+                server.removeListener('error', reject);
+                resolve();
+            });
+        });
+
+        this.server = server;
+        logger.info('Chrome Bridge proxy listening', {
+            host: this.options.listenHost,
+            port: this.options.listenPort,
+        });
+    }
+
+    async stop(): Promise<void> {
+        const server = this.server;
+        this.server = null;
+        if (!server) {
+            return;
+        }
+        await new Promise<void>((resolve) => {
+            server.close(() => resolve());
+        });
+    }
+}

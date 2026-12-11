@@ -1,5 +1,6 @@
 import { ConfigurationError, InvalidAiApiKeyError, PlaywrightCodeError, getErrorMessage } from '@/lib/core/errors';
 import type { BrowserNetworkGuardSummary } from '@/lib/runtime/browser-network-guard';
+import { ChromeBridgeError } from '@/lib/runtime/chrome-bridge/bridge-errors';
 import type { TestFailureCategory, TestFailureCode } from '@/types';
 
 export interface RunFailureClassification {
@@ -55,6 +56,14 @@ function isAiAssertionFailure(error: unknown, message: string): boolean {
     return AI_ASSERTION_FAILURE_PATTERN.test(message);
 }
 
+function isChromeBridgeFailure(error: unknown, message: string): boolean {
+    if (error instanceof ChromeBridgeError) {
+        return true;
+    }
+
+    return /chrome bridge/i.test(message);
+}
+
 export function classifyRunFailure(
     error: unknown,
     options?: {
@@ -68,6 +77,10 @@ export function classifyRunFailure(
 
     const message = getErrorMessage(error);
     const summaries = options?.networkGuardSummaries ?? [];
+
+    if (isChromeBridgeFailure(error, message)) {
+        return { code: 'CHROME_BRIDGE_UNAVAILABLE', category: 'INFRA_BROWSER' };
+    }
 
     if (DNS_FAILURE_PATTERNS.some((pattern) => pattern.test(message)) || hasDnsLookupFailure(summaries)) {
         return { code: 'DNS_RESOLUTION_FAILED', category: 'INFRA_NETWORK' };

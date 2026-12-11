@@ -1,9 +1,9 @@
 import { AndroidAgent } from '@/types';
 import { runAndroidAgentOperation, type RuntimeLogger } from '@/lib/runtime/android-runtime-helpers';
-import { PlaywrightAgent } from '@midscene/web/playwright';
+import type { BrowserAgentLike } from '@/lib/runtime/browser-backend';
 
 export interface VerifyQuotedStringsOptions {
-    agent: PlaywrightAgent | AndroidAgent;
+    agent: BrowserAgentLike | AndroidAgent;
     expectedStrings: string[];
     log: RuntimeLogger;
     targetLabel: string;
