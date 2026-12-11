@@ -151,3 +151,35 @@ targets to one backend, and `normalizeBrowserConfig()` defaults it to `playwrigh
   requirement, that is the path — `chromium.connectOverCDP()` against a laptop Chrome
   started with `--remote-debugging-port` preserves every Playwright semantic, including
   the network guard.
+
+## Rollout plan and acceptance criteria
+
+Phases 1-2 (abstraction + bridge backend) are implemented. The remaining phases are
+sequenced so the backend is never enabled for operators before it is safe to use.
+
+| Phase | Scope | Done when |
+|---|---|---|
+| 0 — Spike | Install the version-matched extension on one real runner laptop, point Bridge Mode at a staging control plane, verify the token-in-URL handshake survives socket.io, run one `aiAct` and one screenshot | A run completes end to end against a logged-in internal app; approval latency and reconnect behaviour are recorded |
+| 1 — Abstraction | `BrowserBackend` seam, Playwright implementation, `test-runner` refactor | Existing Playwright runs produce identical events, screenshots, and pass/fail; runtime tests green |
+| 2 — Bridge backend | Host, auth proxy, capability pre-flight, slot serialization, failure classification | A single-member AI-step test case runs against the laptop; denial, no-client, and disconnect produce `CHROME_BRIDGE_UNAVAILABLE`; `playwright-code` and login-flow cases are rejected at dispatch |
+| 3 — Operator surface | Pairing endpoint + live status + setup page, i18n in all three locales, and a `GET /api/chrome-bridge/status` route behind the team guard | An operator can pair a laptop and see connected/waiting state without reading env vars |
+| 4 — Hardening | Per-laptop pairing tokens (hashed, revocable, rotating), run-event surfacing of "waiting for approval", metrics for wait/approval/disconnect rates | Two laptops pair independently; a stolen token grants nothing after revocation |
+| 5 — Optional CDP backend | `chromium.connectOverCDP()` backend for remote `playwright-code` | An existing `playwright-code` test case runs unchanged against the laptop and the SSRF guard still blocks disallowed hosts |
+
+## Decisions and their rationale
+
+- **Shared pairing token, not per-laptop tokens.** The upstream extension accepts a single
+  Bridge Server URL with no token field beyond the URL, so the first slice uses one secret
+  per control plane. Per-laptop tokens need either an extension change or a credential
+  lookup keyed on the socket handshake; deferred to Phase 4 because a single-laptop MVP
+  gains nothing from it.
+- **Serialized bridge runs instead of parallel ones.** The upstream server accepts one client
+  and drives one tab. Adding parallel bridge runs would require forking the extension or
+  vendoring the server, which the capability matrix does not yet justify.
+- **No attempt to make `playwright-code` work over the bridge.** A translation layer would
+  have to emulate Playwright locators and `@playwright/test` matchers, which would be a
+  worse product than a CDP backend that preserves Playwright semantics. Phase 5 exists for
+  that requirement if it appears.
+- **Operator runbooks stay out of `docs/maintainers/`.** Per repo policy the operator-facing
+  setup text belongs in-product (Phase 3), so the laptop steps above are a maintainer
+  reference, not the operator documentation.
