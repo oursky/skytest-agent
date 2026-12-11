@@ -16,6 +16,14 @@ function createSummary(overrides?: Partial<BrowserNetworkGuardSummary>): Browser
 }
 
 describe('classifyRunFailure', () => {
+    it('classifies an AI provider rejection as a configuration problem', () => {
+        const result = classifyRunFailure(
+            new Error('AI model request failed after 1 retry: 401 Invalid API key: this is not an OpenRouter API key')
+        );
+        expect(result.code).toBe('AI_KEY_INVALID_FORMAT');
+        expect(result.category).toBe('CONFIGURATION');
+    });
+
     it('classifies DNS failures from message content', () => {
         const result = classifyRunFailure(new Error('DNS lookup failed while loading page'));
         expect(result).toEqual({

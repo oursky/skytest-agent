@@ -25,6 +25,15 @@ const DNS_FAILURE_PATTERNS = [
     /\bdns_resolution_failed\b/i,
 ];
 
+const AI_KEY_FAILURE_PATTERNS = [
+    /invalid api key/i,
+    /incorrect api key/i,
+    /api key is not valid/i,
+    /not an openrouter api key/i,
+    /unauthorized.*api key/i,
+    /api key.*(401|unauthorized)/i,
+];
+
 function hasDnsLookupFailure(summaries: BrowserNetworkGuardSummary[]): boolean {
     return summaries.some((summary) => summary.dnsLookupFailureCount > 0);
 }
@@ -80,6 +89,10 @@ export function classifyRunFailure(
 
     if (isChromeBridgeFailure(error, message)) {
         return { code: 'CHROME_BRIDGE_UNAVAILABLE', category: 'INFRA_BROWSER' };
+    }
+
+    if (AI_KEY_FAILURE_PATTERNS.some((pattern) => pattern.test(message))) {
+        return { code: 'AI_KEY_INVALID_FORMAT', category: 'CONFIGURATION' };
     }
 
     if (DNS_FAILURE_PATTERNS.some((pattern) => pattern.test(message)) || hasDnsLookupFailure(summaries)) {

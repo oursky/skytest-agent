@@ -97,6 +97,18 @@ export class ChromeBridgeBrowserBackend implements BrowserBackend {
 
         log(`Chrome Bridge connected for ${targetId}`, 'success', targetId);
 
+        // The bridge page is a Proxy that answers every property with a bridge call, so
+        // Midscene's optional `describe()` capability looks implemented and the call is sent
+        // to the extension, which has no such method. Answer it locally instead.
+        const bridgePage = agent.page as unknown as { describe?: () => string };
+        try {
+            bridgePage.describe = () => url;
+        } catch (error) {
+            serverLogger.debug('Could not override the bridge page describe()', {
+                error: error instanceof Error ? error.message : String(error),
+            });
+        }
+
         const handle: BrowserTargetHandle = {
             targetId,
             agent,
