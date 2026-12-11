@@ -968,6 +968,16 @@ async function captureErrorScreenshots(
 }
 
 export async function cleanupTargets(targets: ExecutionTargets): Promise<void> {
+    // Targets own per-target state such as the Chrome Bridge slot; close them before the
+    // backend so a cancelled or failed run releases it for the next run.
+    for (const [targetId, handle] of targets.browserHandles) {
+        try {
+            await handle.close();
+        } catch (e) {
+            serverLogger.warn(`Failed to close browser target ${targetId}`, e);
+        }
+    }
+
     try {
         if (targets.browserBackend) await targets.browserBackend.close();
     } catch (e) {

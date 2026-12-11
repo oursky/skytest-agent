@@ -50,6 +50,7 @@ export class ChromeBridgeBrowserBackend implements BrowserBackend {
     readonly capabilities = CHROME_BRIDGE_BACKEND_CAPABILITIES;
 
     private readonly log: BrowserBackendLogger;
+    private readonly outstandingSlots = new Set<() => void>();
 
     constructor(log: BrowserBackendLogger) {
         this.log = log;
@@ -96,6 +97,7 @@ export class ChromeBridgeBrowserBackend implements BrowserBackend {
         }
 
         log(`Chrome Bridge connected for ${targetId}`, 'success', targetId);
+        this.outstandingSlots.add(releaseSlot);
 
         // The bridge page is a Proxy that answers every property with a bridge call, so
         // Midscene's optional `describe()` capability looks implemented and the call is sent
@@ -124,6 +126,7 @@ export class ChromeBridgeBrowserBackend implements BrowserBackend {
                     await host.disconnect();
                 } finally {
                     releaseSlot();
+                    this.outstandingSlots.delete(releaseSlot);
                 }
             },
         };
@@ -136,6 +139,12 @@ export class ChromeBridgeBrowserBackend implements BrowserBackend {
 
     async close(): Promise<void> {
         await getChromeBridgeHost().disconnect();
+        // Safety net: a run that ended without closing its handle would otherwise keep the
+        // single bridge slot forever and block every later bridge run.
+        for (const release of this.outstandingSlots) {
+            release();
+        }
+        this.outstandingSlots.clear();
     }
 }
 
