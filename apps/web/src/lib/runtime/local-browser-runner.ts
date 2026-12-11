@@ -2,7 +2,7 @@ import { runTest } from '@/lib/runtime/test-runner';
 import { prisma } from '@/lib/core/prisma';
 import { createLogger } from '@/lib/core/logger';
 import { config as appConfig } from '@/config/app';
-import { InvalidAiApiKeyError } from '@/lib/core/errors';
+import { InvalidAiApiKeyError, getErrorMessage } from '@/lib/core/errors';
 import { loadRunConfig } from '@/lib/runtime/run-config-loader';
 import { createRunEventSink, createRunStatusWatcher, touchRunActivity } from '@/lib/runtime/run-event-sink';
 import { finalizeMemberRunError, finalizeMemberRunResult } from '@/lib/runtime/run-member-finalize';
@@ -104,7 +104,15 @@ async function executeLocalBrowserRun(
     controller: AbortController,
     options?: LocalBrowserRunOptions
 ): Promise<void> {
-    const details = await loadRunConfig(runId, options);
+    let details: Awaited<ReturnType<typeof loadRunConfig>>;
+    try {
+        details = await loadRunConfig(runId, options);
+    } catch (error) {
+        // Config loading can throw (for example when stored team credentials fail to
+        // decrypt). Without this the run would stay in PREPARING forever.
+        await failRunWithoutTestCase(runId, getErrorMessage(error), options).catch(() => {});
+        throw error;
+    }
     if (!details) {
         await failRunWithoutTestCase(runId, 'Run is not executable', options).catch(() => {});
         return;
