@@ -10,11 +10,12 @@
  *   npm run dev
  *   npm run smoke:ui
  *
- * The page must be opened at exactly SKYTEST_BASE_URL. The auth provider rejects state-changing
- * requests from any other origin, so browsing via a different hostname fails with 403.
+ * The page must be opened at an origin the auth provider trusts. It rejects state-changing requests
+ * from any other origin, so browsing via an unlisted hostname fails with 403.
  */
 
 import { chromium, type ConsoleMessage, type Page } from 'playwright';
+import { config as loadEnv } from 'dotenv';
 import { mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
@@ -28,6 +29,9 @@ const EMAIL = `ui-${RUN}@example.invalid`;
 const PASSWORD = 'Ui-walk-password-1';
 const ACCOUNT_NAME = 'UI Walker';
 const TEAM_NAME = `UI Team ${RUN}`;
+
+// Only the verification helper needs the app environment; the browser walk keeps its own target.
+loadEnv({ path: new URL('../../../../.env.local', import.meta.url).pathname });
 
 mkdirSync(SHOTS, { recursive: true });
 
@@ -56,6 +60,19 @@ function attachConsoleCapture(page: Page): void {
     page.on('pageerror', (error) => consoleErrors.push(`pageerror: ${error.message}`));
 }
 
+interface EmailVerificationStore {
+    internalAdapter: {
+        updateUserByEmail(email: string, data: { emailVerified: boolean }): Promise<unknown>;
+    };
+}
+
+async function markEmailVerified(email: string): Promise<void> {
+    // Imported after loadEnv so the auth server reads the environment it needs.
+    const { auth } = await import('@/lib/auth/server');
+    const context = await auth.$context as unknown as EmailVerificationStore;
+    await context.internalAdapter.updateUserByEmail(email, { emailVerified: true });
+}
+
 async function main() {
     console.log(`ui smoke against ${BASE_URL} (run ${RUN})`);
 
@@ -77,14 +94,28 @@ async function main() {
         record('2', 'toggled to sign-up mode');
         await page.screenshot({ path: `${SHOTS}/02-signup-form.png`, fullPage: true });
 
-        console.log('\n[3] registering through the form completes');
+        console.log('\n[3] registering through the form shows the check-your-email state');
         await page.locator('input[type="text"]').first().fill(ACCOUNT_NAME);
         await page.locator('input[type="email"]').fill(EMAIL);
         await page.locator('input[type="password"]').fill(PASSWORD);
         await page.getByRole('button', { name: /^create account$/i }).click();
+        await page.getByRole('heading', { name: /verify your email address/i }).waitFor({ state: 'visible', timeout: 60_000 });
+        await page.waitForLoadState('networkidle');
+        const verifyText = await page.locator('main').innerText();
+        require_(verifyText.includes('Check your email to verify your address'), 'sign-up shows the check-your-email state');
+        require_(verifyText.includes(EMAIL), 'the verification state names the account email');
+        require_(new URL(page.url()).pathname === '/sign-in', 'sign-up stays on the sign-in page until verified');
+        await page.screenshot({ path: `${SHOTS}/03-check-email.png`, fullPage: true });
+
+        console.log('\n[3b] verifying the account and signing in through the form completes');
+        await markEmailVerified(EMAIL);
+        await page.getByRole('button', { name: /back to sign in/i }).click();
+        await page.locator('input[type="email"]').fill(EMAIL);
+        await page.locator('input[type="password"]').fill(PASSWORD);
+        await page.getByRole('button', { name: /^sign in$/i }).click();
         await page.waitForURL(/\/welcome$/, { timeout: 60_000 });
         await page.waitForLoadState('networkidle');
-        require_(true, `sign-up landed on ${new URL(page.url()).pathname}`);
+        require_(true, `sign-in landed on ${new URL(page.url()).pathname}`);
         await page.screenshot({ path: `${SHOTS}/03-welcome.png`, fullPage: true });
 
         console.log('\n[4] creating the first team completes');

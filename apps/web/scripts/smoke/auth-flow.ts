@@ -10,12 +10,43 @@
  *   npm run smoke:auth
  */
 
+import { config as loadEnv } from 'dotenv';
+
+// The verification helper reuses the app's auth server, which reads the same environment.
+loadEnv({ path: new URL('../../../../.env.local', import.meta.url).pathname });
+
 const BASE_URL = (process.env.SKYTEST_BASE_URL ?? 'http://localhost:3000').replace(/\/+$/, '');
 const MCP_RESOURCE_URI = process.env.MCP_RESOURCE_URI ?? `${BASE_URL}/api/mcp`;
 const PASSWORD = 'Smoke-password-1';
 const RUN = `${Date.now()}`;
 
 const failures: string[] = [];
+
+const RATE_LIMIT_WINDOW_MS = 10_000;
+const RATE_LIMIT_MAX_REQUESTS = 3;
+const RATE_LIMIT_SAFETY_MS = 1_000;
+const requestHistory = new Map<string, { count: number; lastAt: number }>();
+
+function sleep(ms: number): Promise<void> {
+    return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+// Better Auth allows three requests per client IP per path in a ten second window and resets that
+// window from the last request it accepted. Mirror the accounting so no call spends a 429.
+async function pace(path: string): Promise<void> {
+    const now = Date.now();
+    const history = requestHistory.get(path);
+    if (!history || now - history.lastAt >= RATE_LIMIT_WINDOW_MS) {
+        requestHistory.set(path, { count: 1, lastAt: now });
+        return;
+    }
+    if (history.count >= RATE_LIMIT_MAX_REQUESTS) {
+        await sleep(history.lastAt + RATE_LIMIT_WINDOW_MS - now + RATE_LIMIT_SAFETY_MS);
+        requestHistory.set(path, { count: 1, lastAt: Date.now() });
+        return;
+    }
+    requestHistory.set(path, { count: history.count + 1, lastAt: now });
+}
 
 function check(condition: boolean, message: string): void {
     if (!condition) {
@@ -49,17 +80,52 @@ async function readJson(response: Response): Promise<unknown> {
     }
 }
 
-async function signUp(email: string, name: string): Promise<{ cookie: string }> {
-    const response = await fetch(`${BASE_URL}/api/auth/sign-up/email`, {
-        method: 'POST',
-        // The auth provider rejects state-changing requests that carry no Origin, so a
-        // server-side caller has to set the one a browser would send.
-        headers: { 'Content-Type': 'application/json', Origin: BASE_URL },
-        body: JSON.stringify({ email, password: PASSWORD, name }),
-    });
+interface EmailVerificationStore {
+    internalAdapter: {
+        updateUserByEmail(email: string, data: { emailVerified: boolean }): Promise<unknown>;
+    };
+}
 
+async function markEmailVerified(email: string): Promise<void> {
+    // Imported after loadEnv so the auth server reads the environment it needs.
+    const { auth } = await import('@/lib/auth/server');
+    const context = await auth.$context as unknown as EmailVerificationStore;
+    await context.internalAdapter.updateUserByEmail(email, { emailVerified: true });
+}
+
+async function postAuth(path: string, body: unknown): Promise<Response> {
+    for (let attempt = 0; ; attempt += 1) {
+        await pace(path);
+        const response = await fetch(`${BASE_URL}/api/auth${path}`, {
+            method: 'POST',
+            // The auth provider rejects state-changing requests that carry no Origin, so a
+            // server-side caller has to set the one a browser would send.
+            headers: { 'Content-Type': 'application/json', Origin: BASE_URL },
+            body: JSON.stringify(body),
+        });
+        if (response.status !== 429 || attempt > 0) {
+            return response;
+        }
+        // A previous run can still hold the server's per-IP window; wait out the advertised delay.
+        requestHistory.delete(path);
+        const retryAfter = Number(response.headers.get('x-retry-after') ?? '10');
+        await sleep((Number.isFinite(retryAfter) ? retryAfter : 10) * 1000 + RATE_LIMIT_SAFETY_MS);
+    }
+}
+
+async function signUp(email: string, name: string): Promise<{ cookie: string }> {
+    const response = await postAuth('/sign-up/email', { email, password: PASSWORD, name });
     if (!response.ok) {
         throw new Error(`sign-up failed for ${email}: ${response.status} ${await response.text()}`);
+    }
+
+    return { cookie: collectCookies(response) };
+}
+
+async function signIn(email: string): Promise<{ cookie: string }> {
+    const response = await postAuth('/sign-in/email', { email, password: PASSWORD });
+    if (!response.ok) {
+        throw new Error(`sign-in failed for ${email}: ${response.status} ${await response.text()}`);
     }
 
     return { cookie: collectCookies(response) };
@@ -103,10 +169,16 @@ async function main() {
     console.log('\n[2] two accounts can register');
     const emailA = `smoke-a-${RUN}@example.invalid`;
     const emailB = `smoke-b-${RUN}@example.invalid`;
-    const alice = await signUp(emailA, 'Smoke Alice');
-    const bob = await signUp(emailB, 'Smoke Bob');
-    check(alice.cookie.length > 0, 'sign-up set a session cookie');
-    check(bob.cookie.length > 0, 'second sign-up set a session cookie');
+    const aliceSignUp = await signUp(emailA, 'Smoke Alice');
+    const bobSignUp = await signUp(emailB, 'Smoke Bob');
+    check(aliceSignUp.cookie.length === 0, 'sign-up set no session cookie');
+    check(bobSignUp.cookie.length === 0, 'second sign-up set no session cookie');
+    await markEmailVerified(emailA);
+    await markEmailVerified(emailB);
+    const alice = await signIn(emailA);
+    const bob = await signIn(emailB);
+    check(alice.cookie.length > 0, 'first account signs in after verification');
+    check(bob.cookie.length > 0, 'second account signs in after verification');
 
     console.log('\n[3] issued tokens carry the expected claims');
     const tokenA = await readToken(alice.cookie);
@@ -175,7 +247,11 @@ async function main() {
     });
     check(invite.status === 201 || invite.status === 200, `invite returns success (got ${invite.status})`);
 
-    const carol = await signUp(emailC, 'Smoke Carol');
+    const carolSignUp = await signUp(emailC, 'Smoke Carol');
+    check(carolSignUp.cookie.length === 0, 'third sign-up set no session cookie');
+    await markEmailVerified(emailC);
+    const carol = await signIn(emailC);
+    check(carol.cookie.length > 0, 'invited account signs in after verification');
     const tokenC = await readToken(carol.cookie);
     const carolTeams = await listTeams(tokenC);
     check(carolTeams.some((team) => team.id === teamId), 'invited account is attached to the team');
