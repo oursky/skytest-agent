@@ -47,6 +47,8 @@ export const ZH_HANT_CORE_MESSAGES = {
   "auth.signIn.originMismatch": "呢個網址唔可以登入。請用 {baseUrl} 開個 app。",
   "auth.signIn.failed": "登入失敗，請檢查電郵同密碼。",
   "auth.signIn.emailTaken": "呢個電郵已經有帳戶。",
+  "auth.signIn.accountNotAllowed": "呢個帳戶唔可以喺呢個部署登入。請叫管理員將你嘅電郵地址加入允許名單。",
+  "auth.signIn.signUpDisabled": "呢個部署已經停止註冊。請用現有帳戶登入。",
   "auth.signIn.invalidEmail": "請輸入有效嘅電郵地址。",
   "auth.signIn.shortPassword": "密碼最少要 {min} 個字元。",
   "auth.signIn.verifyEmail.title": "驗證你嘅電郵地址",

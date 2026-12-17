@@ -32,6 +32,7 @@ export interface HarnessConfig {
     autoLoginOnRefresh?: boolean;
     user?: HarnessAuthUser | null;
     identityBaseUrl?: string;
+    signUpEnabled?: boolean;
 }
 
 export interface HarnessCall {

@@ -47,6 +47,8 @@ export const EN_CORE_MESSAGES = {
   "auth.signIn.originMismatch": "This address is not allowed to sign in. Open the app at {baseUrl}.",
   "auth.signIn.failed": "Sign in failed. Check your email and password.",
   "auth.signIn.emailTaken": "That email already has an account.",
+  "auth.signIn.accountNotAllowed": "This account is not permitted to sign in on this deployment. Ask an administrator to allow your email address.",
+  "auth.signIn.signUpDisabled": "Registration is closed on this deployment. Sign in with an existing account.",
   "auth.signIn.invalidEmail": "Enter a valid email address.",
   "auth.signIn.shortPassword": "Password must be at least {min} characters.",
   "auth.signIn.verifyEmail.title": "Verify your email address",

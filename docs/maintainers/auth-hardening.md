@@ -87,6 +87,27 @@ It covers what a relay needs: `EHLO`, `STARTTLS`, `AUTH LOGIN` and `AUTH PLAIN`,
 | Verification landing page | `apps/web/src/app/verify-email/page.tsx` |
 | Two-factor settings | `apps/web/src/components/features/account-security/` |
 
+## Locking a deployment to one account
+
+Two settings close a deployment to a single tenant:
+
+| Variable | Effect |
+| --- | --- |
+| `SKYTEST_DISABLE_SIGN_UP=true` | `POST /api/auth/sign-up/email` answers 400 `EMAIL_PASSWORD_SIGN_UP_DISABLED` and the sign-in page hides the sign-up form |
+| `SKYTEST_ALLOWED_LOGIN_EMAILS=one@example.com` | Only the listed addresses may sign in or sign up; any other is refused with 403 `ACCOUNT_NOT_ALLOWED` |
+
+The allowlist is enforced at the auth route, because Better Auth has no per-email sign-in hook.
+The check sits on a clone of the request body so the library still receives the original stream.
+
+The email list never reaches the client. `signUpEnabled` is part of `IdentityRuntimeConfig`
+because the page needs it to hide the form, but the allowlist is a separate server-only export.
+
+A malformed value throws instead of falling back to the permissive default, because silently
+leaving registration open after a typo in a security switch is the wrong failure.
+
+**This does not delete accounts.** Other accounts keep their teams and data; they simply cannot
+sign in. Deleting them is a separate, destructive decision.
+
 ## What this does not cover
 
 Password reset is still absent. better-auth's `request-password-reset` endpoint needs a
@@ -103,3 +124,9 @@ npm run --workspace @skytest/web lint
 
 Restart the control plane after changing configuration. The config is read when the process
 starts.
+
+The two auth smoke scripts need an account to sign in as. They draw their fixture addresses from
+`SKYTEST_ALLOWED_LOGIN_EMAILS` when it is set, and stop with an explicit precondition error when
+every allowlisted address already has an account, because they cannot know its password. To run
+the smoke against a locked deployment, add a spare address to the allowlist for the duration of
+the run, or leave the allowlist unset and only set `SKYTEST_DISABLE_SIGN_UP`.

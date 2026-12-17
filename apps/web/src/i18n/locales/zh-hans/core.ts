@@ -47,6 +47,8 @@ export const ZH_HANS_CORE_MESSAGES = {
   "auth.signIn.originMismatch": "该地址无法登录。请使用 {baseUrl} 打开应用。",
   "auth.signIn.failed": "登录失败，请检查邮箱和密码。",
   "auth.signIn.emailTaken": "该邮箱已有账号。",
+  "auth.signIn.accountNotAllowed": "该账号不能在此部署中登录。请联系管理员将你的邮箱地址加入允许名单。",
+  "auth.signIn.signUpDisabled": "该部署已关闭注册。请使用已有账号登录。",
   "auth.signIn.invalidEmail": "请输入有效的邮箱地址。",
   "auth.signIn.shortPassword": "密码至少需要 {min} 个字符。",
   "auth.signIn.verifyEmail.title": "验证你的邮箱地址",

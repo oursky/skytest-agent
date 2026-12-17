@@ -183,6 +183,7 @@ describe.skipIf(!browserAvailable)('auth hardening client flows', () => {
     it('asks for email verification after sign-up and can resend the message', async () => {
         const page = await openHarness({
             target: 'sign-in',
+            signUpEnabled: true,
             responses: {
                 'signUp.email': [{
                     data: {
@@ -304,9 +305,62 @@ describe.skipIf(!browserAvailable)('auth hardening client flows', () => {
         await waitForText(page, 'This address is not allowed to sign in. Open the app at https://skytest.example.');
     });
 
+    it('offers no sign-up when registration is closed', async () => {
+        const page = await openHarness({
+            target: 'sign-in',
+            signUpEnabled: false,
+        });
+
+        await waitForText(page, 'Sign in with your email and password.');
+        expect(await page.getByRole('heading', { name: 'Sign in' }).count()).toBe(1);
+        expect(await page.getByRole('button', { name: 'Create an account', exact: true }).count()).toBe(0);
+        expect(await page.getByRole('button').count()).toBe(1);
+        expect(await page.locator('input[autocomplete="name"]').count()).toBe(0);
+    });
+
+    it('says an account is not allowed on this deployment', async () => {
+        const page = await openHarness({
+            target: 'sign-in',
+            responses: {
+                'signIn.email': [{ error: { code: 'ACCOUNT_NOT_ALLOWED', message: 'Account not allowed' } }],
+            },
+        });
+
+        await page.locator('input[type="email"]').fill('ada@example.com');
+        await page.locator('input[type="password"]').fill(PASSWORD);
+        await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+
+        await waitForText(page, 'This account is not permitted to sign in on this deployment. Ask an administrator to allow your email address.');
+        expect(await page.getByText('Sign in failed. Check your email and password.').count()).toBe(0);
+        expect(await readCalls(page)).toEqual([
+            { method: 'signIn.email', body: { email: 'ada@example.com', password: PASSWORD } },
+        ]);
+    });
+
+    it('returns to sign-in when the server refuses a sign-up because registration is closed', async () => {
+        const page = await openHarness({
+            target: 'sign-in',
+            signUpEnabled: true,
+            responses: {
+                'signUp.email': [{ error: { code: 'EMAIL_PASSWORD_SIGN_UP_DISABLED', message: 'Sign up disabled' } }],
+            },
+        });
+
+        await page.getByRole('button', { name: 'Create an account', exact: true }).click();
+        await page.locator('input[autocomplete="name"]').fill('New User');
+        await page.locator('input[type="email"]').fill('new@example.com');
+        await page.locator('input[type="password"]').fill(PASSWORD);
+        await page.getByRole('button', { name: 'Create account', exact: true }).click();
+
+        await waitForText(page, 'Registration is closed on this deployment. Sign in with an existing account.');
+        expect(await page.getByRole('heading', { name: 'Sign in' }).count()).toBe(1);
+        expect(await page.locator('input[autocomplete="name"]').count()).toBe(0);
+    });
+
     it('requires the new password minimum on sign-up but still lets an older password sign in', async () => {
         const page = await openHarness({
             target: 'sign-in',
+            signUpEnabled: true,
             responses: {
                 'signIn.email': [{ error: { code: 'INVALID_CREDENTIALS', message: 'Invalid credentials' } }],
             },

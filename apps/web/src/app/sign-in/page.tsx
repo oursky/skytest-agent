@@ -55,6 +55,8 @@ export default function SignInPage() {
     const [error, setError] = useState<string | null>(null);
     const [isSubmitting, setIsSubmitting] = useState(false);
     const navigationStartedRef = useRef(false);
+    const signUpEnabled = identityConfig.signUpEnabled;
+    const isSignUp = mode === 'signUp' && signUpEnabled;
 
     const finishNavigation = useCallback(async () => {
         if (navigationStartedRef.current) {
@@ -99,6 +101,12 @@ export default function SignInPage() {
         void finishNavigation();
     }, [finishNavigation, isAuthLoading, isLoggedIn]);
 
+    useEffect(() => {
+        if (!signUpEnabled && mode !== 'signIn') {
+            setMode('signIn');
+        }
+    }, [mode, signUpEnabled]);
+
     const showVerifyEmail = (emailToVerify: string, reason: VerificationReason) => {
         setPendingEmail(emailToVerify);
         setVerificationReason(reason);
@@ -125,14 +133,14 @@ export default function SignInPage() {
             setError(t('auth.signIn.invalidEmail'));
             return;
         }
-        if (mode === 'signUp' && password.length < MIN_PASSWORD_LENGTH) {
+        if (isSignUp && password.length < MIN_PASSWORD_LENGTH) {
             setError(t('auth.signIn.shortPassword', { min: MIN_PASSWORD_LENGTH }));
             return;
         }
 
         setIsSubmitting(true);
         try {
-            const result = mode === 'signIn'
+            const result = !isSignUp
                 ? await authClient.signIn.email({ email: trimmedEmail, password })
                 : await authClient.signUp.email({
                     email: trimmedEmail,
@@ -152,6 +160,15 @@ export default function SignInPage() {
                     setError(t('auth.signIn.originMismatch', { baseUrl: identityConfig.baseUrl }));
                     return;
                 }
+                if (code === 'ACCOUNT_NOT_ALLOWED') {
+                    setError(t('auth.signIn.accountNotAllowed'));
+                    return;
+                }
+                if (code === 'EMAIL_PASSWORD_SIGN_UP_DISABLED') {
+                    setMode('signIn');
+                    setError(t('auth.signIn.signUpDisabled'));
+                    return;
+                }
 
                 const message = result.error.message?.toLowerCase() ?? '';
                 if (message.includes('exist') || message.includes('already')) {
@@ -162,7 +179,7 @@ export default function SignInPage() {
                 return;
             }
 
-            if (mode === 'signUp') {
+            if (isSignUp) {
                 showVerifyEmail(trimmedEmail, 'signedUp');
                 return;
             }
@@ -250,8 +267,6 @@ export default function SignInPage() {
         return <CenteredLoading className="h-[calc(100dvh-4.5rem)]" />;
     }
 
-    const isSignUp = mode === 'signUp';
-
     return (
         <main className="h-[calc(100dvh-4.5rem)] box-border bg-gray-50 flex items-center justify-center px-6 py-12">
             <div className="w-full max-w-xl rounded-2xl border border-gray-200 bg-white p-8 shadow-sm">
@@ -316,16 +331,18 @@ export default function SignInPage() {
                             </Button>
                         </form>
 
-                        <button
-                            type="button"
-                            onClick={() => {
-                                setMode(isSignUp ? 'signIn' : 'signUp');
-                                setError(null);
-                            }}
-                            className="mt-6 text-sm font-medium text-blue-600 hover:underline"
-                        >
-                            {isSignUp ? t('auth.signIn.haveAccount') : t('auth.signIn.createAccount')}
-                        </button>
+                        {signUpEnabled && (
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    setMode(isSignUp ? 'signIn' : 'signUp');
+                                    setError(null);
+                                }}
+                                className="mt-6 text-sm font-medium text-blue-600 hover:underline"
+                            >
+                                {isSignUp ? t('auth.signIn.haveAccount') : t('auth.signIn.createAccount')}
+                            </button>
+                        )}
                     </>
                 )}
 

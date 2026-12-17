@@ -48,6 +48,7 @@ export const auth = betterAuth({
         enabled: true,
         requireEmailVerification: true,
         minPasswordLength: MIN_PASSWORD_LENGTH,
+        disableSignUp: !identity.signUpEnabled,
     },
     emailVerification: {
         sendOnSignUp: true,

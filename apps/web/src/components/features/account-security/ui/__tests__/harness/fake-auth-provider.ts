@@ -10,6 +10,7 @@ export function useAuth() {
             baseUrl: config.identityBaseUrl ?? 'http://127.0.0.1:3000',
             mcpResourceUri: '',
             isConfigured: true,
+            signUpEnabled: config.signUpEnabled ?? false,
         },
         isLoggedIn,
         isLoading: false,
