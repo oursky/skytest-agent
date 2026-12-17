@@ -6,9 +6,11 @@ services:
     environment:
       POSTGRES_DB: skytest_agent
       POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: postgres
+      POSTGRES_PASSWORD: ${SKYTEST_POSTGRES_PASSWORD:-postgres}
     ports:
-      - "${SKYTEST_POSTGRES_PORT:-5432}:5432"
+      - "${SKYTEST_SERVICE_BIND_HOST:-127.0.0.1}:${SKYTEST_POSTGRES_PORT:-5432}:5432"
+    # The image's generated pg_hba.conf trusts loopback, which makes the password decorative.
+    command: postgres -c hba_file=/etc/postgresql/pg_hba.conf
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U postgres -d skytest_agent"]
       interval: 5s
@@ -16,6 +18,7 @@ services:
       retries: 20
     volumes:
       - skytest-local-postgres:/var/lib/postgresql/data
+      - ./postgres/pg_hba.conf:/etc/postgresql/pg_hba.conf:ro
 
   minio:
     # The community edition has no published image: Docker Hub withdrew it, quay.io serves no
@@ -26,11 +29,11 @@ services:
     restart: unless-stopped
     command: server /data --console-address ":9001"
     environment:
-      MINIO_ROOT_USER: minioadmin
-      MINIO_ROOT_PASSWORD: minioadmin
+      MINIO_ROOT_USER: ${SKYTEST_MINIO_ROOT_USER:-minioadmin}
+      MINIO_ROOT_PASSWORD: ${SKYTEST_MINIO_ROOT_PASSWORD:-minioadmin}
     ports:
-      - "${SKYTEST_MINIO_API_PORT:-9000}:9000"
-      - "${SKYTEST_MINIO_CONSOLE_PORT:-9001}:9001"
+      - "${SKYTEST_SERVICE_BIND_HOST:-127.0.0.1}:${SKYTEST_MINIO_API_PORT:-9000}:9000"
+      - "${SKYTEST_SERVICE_BIND_HOST:-127.0.0.1}:${SKYTEST_MINIO_CONSOLE_PORT:-9001}:9001"
     volumes:
       - skytest-local-minio:/data
 
@@ -43,8 +46,8 @@ services:
         condition: service_started
     restart: "no"
     environment:
-      AWS_ACCESS_KEY_ID: minioadmin
-      AWS_SECRET_ACCESS_KEY: minioadmin
+      AWS_ACCESS_KEY_ID: ${SKYTEST_MINIO_ROOT_USER:-minioadmin}
+      AWS_SECRET_ACCESS_KEY: ${SKYTEST_MINIO_ROOT_PASSWORD:-minioadmin}
       AWS_DEFAULT_REGION: us-east-1
       AWS_EC2_METADATA_DISABLED: "true"
     entrypoint:
