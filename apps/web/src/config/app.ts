@@ -190,6 +190,17 @@ export const config = {
         locale: 'en-GB',
     },
 
+    mail: {
+        host: process.env.SKYTEST_MAIL_HOST ?? '127.0.0.1',
+        port: parseBoundedIntEnv({ name: 'SKYTEST_MAIL_PORT', fallback: 25, min: 1, max: 65_535 }),
+        secure: process.env.SKYTEST_MAIL_SECURE === 'true',
+        // 'auto' upgrades when the server offers STARTTLS, 'always' refuses plaintext, 'never' disables.
+        starttls: process.env.SKYTEST_MAIL_STARTTLS ?? 'auto',
+        user: process.env.SKYTEST_MAIL_USER ?? '',
+        password: process.env.SKYTEST_MAIL_PASSWORD ?? '',
+        from: process.env.SKYTEST_MAIL_FROM ?? '',
+    },
+
     logging: {
         // Server-side log level: 'debug' | 'info' | 'warn' | 'error'
         // Override with LOG_LEVEL environment variable

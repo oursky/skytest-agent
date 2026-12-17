@@ -74,8 +74,10 @@ authentication provider and is not independently verified.
 or a LAN IP **and** set `SKYTEST_BASE_URL` to that same URL. A mismatch makes the trusted-origin
 check and the OAuth callback fail.
 
-Before exposing this app to the internet, add email verification, a password reset flow and MFA.
-None of the three exist today.
+Before exposing this app to the internet, add a password reset flow. Email verification and TOTP
+two-factor now exist; see `auth-hardening.md` for how they are bounded. A deployment that reaches
+the internet still wants a TLS terminator in front of it, and the local Postgres and MinIO
+credentials are not a substitute for network isolation.
 
 ## Verifying
 
@@ -86,6 +88,10 @@ Three runnable checks cover this area. All need the app running (`npm run dev`).
 | `npm run smoke:auth` | HTTP surface: unauthenticated rejection, two independent registrations, token claims, account isolation, the audience split, discovery, invite-by-email linking |
 | `npm run smoke:ui` | Browser surface: landing redirect, sign-up form, first team, header identity, account settings, sign-out, protected-page redirect, sign-in again, MCP page, consent placeholder. Fails on any console error. |
 | `npm run smoke:catalogue` | Authoring surface, not auth: create a project, add a project variable, load the sample steps into a test case, save it as a draft, and confirm the project lists it. Fails on any console error. |
+
+`smoke:auth` marks the accounts it registers as verified from inside the process, because
+sign-up no longer creates a session. It therefore needs `DATABASE_URL`, which it reads from the
+repository root `.env.local`.
 
 `smoke:ui` and `smoke:catalogue` need a Chromium build (`npx playwright install chromium`) and write screenshots to
 `docs/maintainers/ui-smoke-screenshots/`, next to this file. Those images are working evidence for a

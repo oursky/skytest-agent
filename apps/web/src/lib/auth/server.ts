@@ -1,8 +1,12 @@
 import { betterAuth } from 'better-auth';
 import { prismaAdapter } from 'better-auth/adapters/prisma';
 import { jwt } from 'better-auth/plugins/jwt';
+import { twoFactor } from 'better-auth/plugins/two-factor';
 import { oauthProvider } from '@better-auth/oauth-provider';
 import { prisma } from '@/lib/core/prisma';
+import { MIN_PASSWORD_LENGTH } from '@/lib/auth/password-policy';
+import { sendMail } from '@/lib/mail/send';
+import { VERIFICATION_EMAIL_SUBJECT, verificationEmailText } from '@/lib/mail/templates';
 import { MCP_SUPPORTED_SCOPES } from '@/lib/mcp/scope-policy';
 import {
     getAuthSecret,
@@ -42,6 +46,23 @@ export const auth = betterAuth({
     database: prismaAdapter(prisma, { provider: 'postgresql' }),
     emailAndPassword: {
         enabled: true,
+        requireEmailVerification: true,
+        minPasswordLength: MIN_PASSWORD_LENGTH,
+    },
+    emailVerification: {
+        sendOnSignUp: true,
+        autoSignInAfterVerification: false,
+        sendVerificationEmail: async ({ user, token }) => {
+            // better-auth points the emailed link at its own API route, which redirects to the
+            // callback with no explanation. The app owns a verification page instead, so the link
+            // is rebuilt against the app root from the token better-auth already signed.
+            const url = `${identity.baseUrl}/verify-email?token=${encodeURIComponent(token)}`;
+            await sendMail({
+                to: user.email,
+                subject: VERIFICATION_EMAIL_SUBJECT,
+                text: verificationEmailText(url),
+            });
+        },
     },
     user: USER_MODEL_MAPPING,
     plugins: [
@@ -52,6 +73,10 @@ export const auth = betterAuth({
                 issuer: baseUrl,
                 audience: baseUrl,
             },
+        }),
+        twoFactor({
+            issuer: 'SkyTest',
+            skipVerificationOnEnable: false,
         }),
         oauthProvider({
             loginPage: '/sign-in',

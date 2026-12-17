@@ -14,6 +14,14 @@ The local stack runs:
 - PostgreSQL for application state
 - MinIO for S3-compatible object storage
 
+Both services bind to loopback only and read their credentials from the environment. Set
+`SKYTEST_SERVICE_BIND_HOST` to widen the bind, and `SKYTEST_POSTGRES_PASSWORD`,
+`SKYTEST_MINIO_ROOT_USER` and `SKYTEST_MINIO_ROOT_PASSWORD` to change the credentials.
+
+Postgres gets a mounted `pg_hba.conf` (`infra/docker/postgres/pg_hba.conf`). The image's generated
+file grants `trust` to loopback, which accepts any password and would make the configured password
+decorative. The mounted file applies `scram-sha-256` instead.
+
 Authentication has no service of its own. Better Auth runs inside the `web` process and stores its
 tables in the same PostgreSQL database, so there is no identity container to start, seed or
 upgrade.

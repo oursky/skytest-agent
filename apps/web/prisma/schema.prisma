@@ -43,11 +43,30 @@ model User {
   image               String?
   createdAt           DateTime         @default(now())
   updatedAt           DateTime         @updatedAt
+  twoFactorEnabled    Boolean          @default(false)
+  twoFactors          TwoFactor[]
   createdProjects     Project[]        @relation("ProjectCreator")
   actorUsageRecords   UsageRecord[]    @relation("UsageRecordActor")
   teamMemberships     TeamMembership[]
   createdRunnerTokens RunnerToken[]    @relation("RunnerTokenCreator")
   createdSchedules    Schedule[]       @relation("ScheduleCreator")
+}
+
+/// TOTP secrets and backup codes, stored by Better Auth's twoFactor plugin. The model name is the
+/// plugin's table name so the Prisma client exposes it as `prisma.twoFactor`.
+model TwoFactor {
+  id                      String    @id @default(cuid())
+  secret                  String
+  backupCodes             String
+  userId                  String
+  user                    User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  verified                Boolean   @default(true)
+  failedVerificationCount Int       @default(0)
+  lockedUntil             DateTime?
+  createdAt               DateTime  @default(now())
+  updatedAt               DateTime  @updatedAt
+
+  @@index([userId])
 }
 
 model UsageRecord {

@@ -42,4 +42,27 @@ describe('auth server configuration', () => {
         expect(auth.options.baseURL).toBe(ENV.SKYTEST_BASE_URL);
         expect(auth.options.basePath).toBe('/api/auth');
     });
+
+    it('requires a verified email before a password session can be used', async () => {
+        const { auth } = await import('@/lib/auth/server');
+
+        expect(auth.options.emailAndPassword?.enabled).toBe(true);
+        expect(auth.options.emailAndPassword?.requireEmailVerification).toBe(true);
+        expect(auth.options.emailAndPassword?.minPasswordLength).toBe(12);
+        expect(auth.options.emailVerification?.sendOnSignUp).toBe(true);
+        expect(auth.options.emailVerification?.autoSignInAfterVerification).toBe(false);
+    });
+
+    it('loads the two-factor plugin alongside the JWT and OAuth plugins', async () => {
+        const { auth } = await import('@/lib/auth/server');
+        const pluginIds = (auth.options.plugins ?? []).map((plugin) => plugin.id);
+
+        expect(pluginIds).toContain('jwt');
+        expect(pluginIds).toContain('two-factor');
+        expect(pluginIds).toContain('oauth-provider');
+        expect(auth.api.signInEmail).toBeTypeOf('function');
+        expect(auth.api.enableTwoFactor).toBeTypeOf('function');
+        expect(auth.api.getTOTPURI).toBeTypeOf('function');
+        expect(auth.api.verifyTOTP).toBeTypeOf('function');
+    });
 });
