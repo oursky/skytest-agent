@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const mocks = vi.hoisted(() => ({
     guardTeamRouteRequest: vi.fn(),
     validateRuntimeRequestUrl: vi.fn(),
+    isAllowedAiBaseUrlTarget: vi.fn(),
     prisma: {
         team: {
             findUnique: vi.fn(),
@@ -22,6 +23,10 @@ vi.mock('@/lib/security/url-security-runtime', () => ({
     validateRuntimeRequestUrl: mocks.validateRuntimeRequestUrl,
 }));
 
+vi.mock('@/lib/security/ai-base-url-policy', () => ({
+    isAllowedAiBaseUrlTarget: mocks.isAllowedAiBaseUrlTarget,
+}));
+
 vi.mock('@/lib/core/prisma', () => ({
     prisma: mocks.prisma,
 }));
@@ -38,6 +43,7 @@ describe('/api/teams/[id]/ai-key', () => {
     beforeEach(() => {
         mocks.guardTeamRouteRequest.mockReset();
         mocks.validateRuntimeRequestUrl.mockReset();
+        mocks.isAllowedAiBaseUrlTarget.mockReset();
         mocks.prisma.team.findUnique.mockReset();
         mocks.prisma.team.update.mockReset();
         mocks.decrypt.mockReset();
@@ -55,6 +61,7 @@ describe('/api/teams/[id]/ai-key', () => {
         mocks.decrypt.mockImplementation((value: string) => value.replace('enc:', ''));
         mocks.maskApiKey.mockImplementation((value: string) => `masked:${value.slice(0, 4)}`);
         mocks.validateRuntimeRequestUrl.mockResolvedValue({ valid: true });
+        mocks.isAllowedAiBaseUrlTarget.mockReturnValue(false);
     });
 
     it('returns providerConfig on GET even when key is missing', async () => {
@@ -414,6 +421,52 @@ describe('/api/teams/[id]/ai-key', () => {
                 },
             },
         });
+    });
+
+    it('exempts an allowlisted private gateway from the private-network guard', async () => {
+        mocks.isAllowedAiBaseUrlTarget.mockReturnValue(true);
+
+        const response = await POST(new Request('http://localhost/api/teams/team-1/ai-key', {
+            method: 'POST',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({
+                providerConfig: {
+                    provider: 'openai-compatible',
+                    baseUrl: 'http://192.168.0.160:30004/v1',
+                },
+            }),
+        }), {
+            params: Promise.resolve({ id: 'team-1' }),
+        });
+
+        expect(mocks.validateRuntimeRequestUrl).toHaveBeenCalledWith(
+            'http://192.168.0.160:30004/v1',
+            { allowPrivateNetwork: true }
+        );
+        expect(response.status).toBe(200);
+    });
+
+    it('keeps the private-network guard for a base url that is not allowlisted', async () => {
+        mocks.isAllowedAiBaseUrlTarget.mockReturnValue(false);
+
+        const response = await POST(new Request('http://localhost/api/teams/team-1/ai-key', {
+            method: 'POST',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({
+                providerConfig: {
+                    provider: 'openai-compatible',
+                    baseUrl: 'http://192.168.0.161:30004/v1',
+                },
+            }),
+        }), {
+            params: Promise.resolve({ id: 'team-1' }),
+        });
+
+        expect(mocks.validateRuntimeRequestUrl).toHaveBeenCalledWith(
+            'http://192.168.0.161:30004/v1',
+            { allowPrivateNetwork: false }
+        );
+        expect(response.status).toBe(200);
     });
 
     it('clears key on DELETE and preserves provider config fields', async () => {

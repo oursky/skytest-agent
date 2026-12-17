@@ -82,4 +82,37 @@ describe('validateRuntimeRequestUrl', () => {
             vi.useRealTimers();
         }
     });
+
+    it('rejects a private address by default and allows it when the caller exempts it', async () => {
+        const blocked = await validateRuntimeRequestUrl('http://192.168.0.160:30004/v1');
+        const allowed = await validateRuntimeRequestUrl('http://192.168.0.160:30004/v1', {
+            allowPrivateNetwork: true,
+        });
+
+        expect(blocked.valid).toBe(false);
+        expect(blocked.error).toBe('Private network addresses are not allowed');
+        expect(allowed).toEqual({ valid: true });
+    });
+
+    it('keeps the private-network rejection out of the exempted cache entry', async () => {
+        mocks.lookup.mockResolvedValue([{ address: '192.168.0.160', family: 4 }]);
+
+        const blocked = await validateRuntimeRequestUrl('http://gateway.example.com/v1');
+        const allowed = await validateRuntimeRequestUrl('http://gateway.example.com/v1', {
+            allowPrivateNetwork: true,
+        });
+
+        expect(blocked.valid).toBe(false);
+        expect(blocked.code).toBe('PRIVATE_NETWORK_BLOCKED');
+        expect(allowed).toEqual({ valid: true });
+    });
+
+    it('still rejects an unsupported protocol when the caller exempts private networks', async () => {
+        const result = await validateRuntimeRequestUrl('file:///etc/passwd', {
+            allowPrivateNetwork: true,
+        });
+
+        expect(result.valid).toBe(false);
+        expect(result.error).toBe('Only http and https URLs are allowed');
+    });
 });

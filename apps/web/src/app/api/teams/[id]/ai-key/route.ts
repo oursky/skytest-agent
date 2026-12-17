@@ -14,6 +14,7 @@ import {
 import { validateAiApiKey, type AiApiKeyInvalidReason } from '@/lib/validation/ai-api-key';
 import { VALID_MODEL_FAMILIES } from '@/lib/runtime/model-families';
 import { validateRuntimeRequestUrl } from '@/lib/security/url-security-runtime';
+import { isAllowedAiBaseUrlTarget } from '@/lib/security/ai-base-url-policy';
 
 const logger = createLogger('api:teams:ai-key');
 const VALID_MODEL_FAMILY_SET = new Set<string>(VALID_MODEL_FAMILIES);
@@ -87,7 +88,9 @@ async function validateProviderConfigInput(input: ProviderConfigInput | null | u
     const normalized = normalizeProviderConfig(input);
 
     if (normalized.baseUrl) {
-        const validation = await validateRuntimeRequestUrl(normalized.baseUrl);
+        const validation = await validateRuntimeRequestUrl(normalized.baseUrl, {
+            allowPrivateNetwork: isAllowedAiBaseUrlTarget(normalized.baseUrl),
+        });
         if (!validation.valid) {
             fieldErrors.baseUrl = validation.error ?? 'Base URL is not allowed';
         }

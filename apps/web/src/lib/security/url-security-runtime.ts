@@ -1,5 +1,11 @@
 import { config } from '@/config/app';
-import { isBlockedIpAddress, normalizeIpHostname, UrlValidationResult, validateTargetUrl } from '@/lib/security/url-security';
+import {
+    isBlockedIpAddress,
+    normalizeIpHostname,
+    UrlValidationOptions,
+    UrlValidationResult,
+    validateTargetUrl,
+} from '@/lib/security/url-security';
 import { lookup } from 'node:dns/promises';
 import { isIP } from 'node:net';
 
@@ -21,18 +27,18 @@ function createUrlValidationFailure(error: string, code: string): UrlValidationR
     return { valid: false, error, code };
 }
 
-function getCachedHostnameResult(hostname: string): UrlValidationResult | null {
-    const entry = hostnameDnsCache.get(hostname);
+function getCachedHostnameResult(cacheKey: string): UrlValidationResult | null {
+    const entry = hostnameDnsCache.get(cacheKey);
     if (!entry) return null;
     if (Date.now() > entry.expiresAt) {
-        hostnameDnsCache.delete(hostname);
+        hostnameDnsCache.delete(cacheKey);
         return null;
     }
     return entry.result;
 }
 
-function setCachedHostnameResult(hostname: string, result: UrlValidationResult): void {
-    hostnameDnsCache.set(hostname, {
+function setCachedHostnameResult(cacheKey: string, result: UrlValidationResult): void {
+    hostnameDnsCache.set(cacheKey, {
         expiresAt: Date.now() + config.test.security.dnsCacheTtlMs,
         result
     });
@@ -88,8 +94,11 @@ function normalizeResolvedAddresses(addresses: string[]): string[] {
         .sort((a, b) => a.localeCompare(b));
 }
 
-export async function validateRuntimeRequestUrl(rawUrl: string): Promise<UrlValidationResult> {
-    const base = validateTargetUrl(rawUrl);
+export async function validateRuntimeRequestUrl(
+    rawUrl: string,
+    options: UrlValidationOptions = {}
+): Promise<UrlValidationResult> {
+    const base = validateTargetUrl(rawUrl, options);
     if (!base.valid) return base;
 
     let url: URL;
@@ -104,10 +113,13 @@ export async function validateRuntimeRequestUrl(rawUrl: string): Promise<UrlVali
         return { valid: false, error: 'URL hostname is required' };
     }
     const normalizedHostname = normalizeIpHostname(hostname);
+    // A host approved for private-network access resolves to the same addresses as one that is
+    // not, so the exemption needs its own cache entry.
+    const cacheKey = options.allowPrivateNetwork ? `${hostname}|private-allowed` : hostname;
 
     const ipVersion = isIP(normalizedHostname);
     if (ipVersion === 4 || ipVersion === 6) {
-        if (config.test.security.allowLocalhostTestTargets) {
+        if (config.test.security.allowLocalhostTestTargets || options.allowPrivateNetwork) {
             return { valid: true };
         }
         return isBlockedIpAddress(normalizedHostname)
@@ -119,20 +131,24 @@ export async function validateRuntimeRequestUrl(rawUrl: string): Promise<UrlVali
     const pinned = hostnamePinnedAddresses.get(normalizedHostname);
     const lastPinnedCheckAt = hostnamePinnedCheckAt.get(normalizedHostname) ?? 0;
     const requiresPinnedRecheck = Boolean(pinned) && (now - lastPinnedCheckAt >= PINNED_DNS_RECHECK_INTERVAL_MS);
-    const cached = getCachedHostnameResult(hostname);
+    const cached = getCachedHostnameResult(cacheKey);
     if (cached && !requiresPinnedRecheck) return cached;
 
     try {
         const addresses = normalizeResolvedAddresses(await dnsLookupAll(hostname));
         if (addresses.length === 0) {
             const result = createUrlValidationFailure('DNS lookup returned no addresses', DNS_NO_ADDRESSES_CODE);
-            setCachedHostnameResult(hostname, result);
+            setCachedHostnameResult(cacheKey, result);
             return result;
         }
 
-        if (!config.test.security.allowLocalhostTestTargets && addresses.some((address) => isBlockedIpAddress(address))) {
+        if (
+            !config.test.security.allowLocalhostTestTargets
+            && !options.allowPrivateNetwork
+            && addresses.some((address) => isBlockedIpAddress(address))
+        ) {
             const result = createUrlValidationFailure('Private network addresses are not allowed', PRIVATE_NETWORK_BLOCKED_CODE);
-            setCachedHostnameResult(hostname, result);
+            setCachedHostnameResult(cacheKey, result);
             return result;
         }
 
@@ -146,11 +162,11 @@ export async function validateRuntimeRequestUrl(rawUrl: string): Promise<UrlVali
 
         hostnamePinnedCheckAt.set(normalizedHostname, now);
         const result = { valid: true };
-        setCachedHostnameResult(hostname, result);
+        setCachedHostnameResult(cacheKey, result);
         return result;
     } catch {
         const result = createUrlValidationFailure('DNS lookup failed', DNS_RESOLUTION_FAILED_CODE);
-        setCachedHostnameResult(hostname, result);
+        setCachedHostnameResult(cacheKey, result);
         return result;
     }
 }

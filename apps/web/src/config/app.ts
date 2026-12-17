@@ -180,6 +180,10 @@ const midsceneGenerateReport = process.env.SKYTEST_MIDSCENE_GENERATE_REPORT === 
 const midsceneAutoPrintReportMsg = process.env.SKYTEST_MIDSCENE_AUTO_PRINT_REPORT_MSG === 'true';
 const s3ForcePathStyle = parseBooleanEnv('S3_FORCE_PATH_STYLE', false);
 const allowLocalhostTestTargets = parseBooleanEnv('ALLOW_LOCALHOST_TEST_TARGETS', false);
+const allowedAiBaseUrlHosts = (process.env.SKYTEST_ALLOWED_AI_BASE_URL_HOSTS ?? '')
+    .split(',')
+    .map((entry) => entry.trim())
+    .filter((entry) => entry.length > 0);
 export const config = {
     app: {
         name: 'SkyTest Agent',
@@ -202,6 +206,10 @@ export const config = {
             TEST_RUNS: '/api/test-runs',
             TEST_RUNS_DISPATCH: '/api/test-runs/dispatch',
         },
+    },
+
+    ai: {
+        allowedBaseUrlHosts: allowedAiBaseUrlHosts,
     },
 
     stream: {

@@ -7,6 +7,14 @@ export interface UrlValidationResult {
     code?: string;
 }
 
+export interface UrlValidationOptions {
+    /**
+     * Skips the private-network rejection for a caller that has already established the target is
+     * an approved internal host. It never relaxes the protocol or credential rules.
+     */
+    allowPrivateNetwork?: boolean;
+}
+
 interface CidrRange {
     base: number;
     mask: number;
@@ -96,7 +104,10 @@ export function isBlockedIpAddress(hostname: string): boolean {
     return false;
 }
 
-export function validateTargetUrl(rawUrl: string): UrlValidationResult {
+export function validateTargetUrl(
+    rawUrl: string,
+    options: UrlValidationOptions = {}
+): UrlValidationResult {
     let url: URL;
     try {
         url = new URL(rawUrl);
@@ -119,7 +130,7 @@ export function validateTargetUrl(rawUrl: string): UrlValidationResult {
         return { valid: false, error: 'URL hostname is required' };
     }
 
-    if (!config.test.security.allowLocalhostTestTargets) {
+    if (!config.test.security.allowLocalhostTestTargets && !options.allowPrivateNetwork) {
         if (config.test.security.blockedHostnames.includes(
             hostname as (typeof config.test.security.blockedHostnames)[number]
         )) {
