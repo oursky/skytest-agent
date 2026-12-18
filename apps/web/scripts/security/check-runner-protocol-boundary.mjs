@@ -6,8 +6,9 @@ import path from 'node:path';
 
 const workspaceRoot = process.cwd();
 const repoRoot = path.resolve(workspaceRoot, '../..');
-const searchNeedle = '@skytest/runner-protocol/src/';
+const searchNeedle = '@greentest/runner-protocol/src/';
 const excludedPath = 'apps/web/scripts/security/check-runner-protocol-boundary.mjs';
+const excludedDirectories = new Set(['.next', 'node_modules', 'dist', 'coverage', '.turbo']);
 const searchRoots = [
     'apps/web',
     'apps/cli',
@@ -45,6 +46,10 @@ function walkFiles(relativeDir) {
         const relativePath = path.relative(repoRoot, absolutePath).split(path.sep).join('/');
 
         if (entry.isDirectory()) {
+            if (excludedDirectories.has(entry.name)) {
+                continue;
+            }
+
             files.push(...walkFiles(relativePath));
             continue;
         }
@@ -108,7 +113,7 @@ function runSearch() {
 const violations = runSearch();
 if (violations) {
     console.error('Runner protocol boundary check failed:');
-    console.error('Direct subpath imports are prohibited. Use @skytest/runner-protocol root exports only.');
+    console.error('Direct subpath imports are prohibited. Use @greentest/runner-protocol root exports only.');
     console.error('Violations:');
     console.error(violations);
     process.exit(1);
