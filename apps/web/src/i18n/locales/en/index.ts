@@ -13,6 +13,7 @@ import { EN_TEST_AUTHORING_MESSAGES } from './test-authoring';
 import { EN_TEST_GROUPS_MESSAGES } from './test-groups';
 import { EN_DEVICES_MESSAGES } from './devices';
 import { EN_MCP_MESSAGES } from './mcp';
+import { EN_CHROME_BRIDGE_MESSAGES } from './chrome-bridge';
 
 export const EN_MESSAGES: Messages = {
   ...EN_CORE_MESSAGES,
@@ -29,4 +30,5 @@ export const EN_MESSAGES: Messages = {
   ...EN_TEST_GROUPS_MESSAGES,
   ...EN_DEVICES_MESSAGES,
   ...EN_MCP_MESSAGES,
+  ...EN_CHROME_BRIDGE_MESSAGES,
 };

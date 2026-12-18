@@ -170,6 +170,15 @@ npx tsx apps/web/scripts/smoke/chrome-bridge-check.ts remote
 It reports `401` without a token and `200` or `502` with one. Anything else means the
 laptop cannot reach the endpoint, or the token differs from the control plane's.
 
+The runner laptop may have only the Chrome extension, with no repository or Node. It can
+still check the endpoint in its own browser: open
+`<control-plane-url>/chrome-bridge/check`, paste the pairing token, and run the check.
+The page reports the same `401` / `200` / `502` results. The ngrok free tier shows a
+warning page on the first browser visit to the tunnel; press **Visit Site** to continue.
+The extension itself connects with a WebSocket upgrade, which the warning page does not
+intercept (measured `101 Switching Protocols` through the tunnel), so the extension does
+not need the click-through.
+
 ## Capability matrix
 
 | Capability | Playwright backend | Chrome Bridge backend |
