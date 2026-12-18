@@ -93,7 +93,7 @@ export async function verifyAuth(request: Request): Promise<AuthPayload | null> 
 
     const identity = getIdentityRuntimeConfig();
     if (!identity.baseUrl) {
-        logger.error('verifyAuth: SKYTEST_BASE_URL is not configured');
+        logger.error('verifyAuth: GREENTEST_BASE_URL is not configured');
         return null;
     }
 

@@ -34,7 +34,7 @@ Before changing code, capture:
 
 | Symptom | Tool / doc |
 |---------|-----------|
-| `npm run verify` failure | `npm run --workspace @skytest/web verify:explain` — attributes the failure to its checker |
+| `npm run verify` failure | `npm run --workspace @greentest/web verify:explain` — attributes the failure to its checker |
 | Runs stuck queued / claiming / dispatch issues | `docs/maintainers/runner-queue-diagnostics.md` |
 | Frontend ↔ runtime integration (SSE, run status, artifacts) | `docs/maintainers/frontend-runtime-debugging.md` |
 | Android device/emulator runtime | `docs/maintainers/android-runtime-maintenance.md` |

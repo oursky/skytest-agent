@@ -21,10 +21,10 @@ const { mockStore, spawnSpy, fsMocks } = vi.hoisted(() => ({
 vi.mock('@/lib/storage/object-store', () => ({ objectStore: mockStore }));
 vi.mock('node:child_process', () => ({ spawn: spawnSpy }));
 vi.mock('node:fs/promises', () => fsMocks);
-vi.mock('@/lib/runtime/runtime-root', () => ({ getRuntimeRootDir: () => '/tmp/skytest-test' }));
+vi.mock('@/lib/runtime/runtime-root', () => ({ getRuntimeRootDir: () => '/tmp/greentest-test' }));
 
-process.env.SKYTEST_DB_BACKUP_ENABLED = 'true';
-process.env.DATABASE_URL = 'postgresql://user:pw@db.internal:5432/skytest?sslmode=require';
+process.env.GREENTEST_DB_BACKUP_ENABLED = 'true';
+process.env.DATABASE_URL = 'postgresql://user:pw@db.internal:5432/greentest?sslmode=require';
 
 // The module keeps an in-memory "next eligible" gate so a routine maintenance tick costs no
 // object-store round trip. Re-import per test so that state never leaks between cases.
@@ -82,7 +82,7 @@ describe('runDatabaseBackupIfDue', () => {
 
         expect(result.performed).toBe(true);
         expect(result.bytes).toBe(2048);
-        expect(result.key).toMatch(/^backups\/skytest-.*\.dump$/);
+        expect(result.key).toMatch(/^backups\/greentest-.*\.dump$/);
         expect(storedManifest().entries).toHaveLength(1);
     });
 
@@ -100,7 +100,7 @@ describe('runDatabaseBackupIfDue', () => {
         expect(args.join(' ')).not.toContain('pw');
         expect(options.env.PGPASSWORD).toBe('pw');
         expect(options.env.PGHOST).toBe('db.internal');
-        expect(options.env.PGDATABASE).toBe('skytest');
+        expect(options.env.PGDATABASE).toBe('greentest');
         expect(options.env.PGSSLMODE).toBe('require');
     });
 

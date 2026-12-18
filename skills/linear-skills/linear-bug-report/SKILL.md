@@ -52,7 +52,7 @@ Collect all missing info in ONE prompt when possible.
 
 | Field | Notes |
 |---|---|
-| **Team** | Which Linear team? e.g. "SkyTest", "Authgear", "FormX". Must match exactly. |
+| **Team** | Which Linear team? e.g. "GreenTest", "Authgear", "FormX". Must match exactly. |
 | **Project** | Optional. Only assign if user specifies one. |
 | **Environment** | Usually Dev / Nightly / Staging / Production, but accept other environments if specified |
 | **Steps to reproduce** | Numbered steps. Help the user articulate these if they're vague. |
@@ -202,13 +202,13 @@ A few questions:
 - What are the **steps to reproduce** this? (e.g., what did you do before clicking checkout?)
 - Do you have a **test link** and/or **test account** I can include?
 
-**User:** "SkyTest team, Chrome 120 on Mac, just go to any class and try to check out. Test link is staging.skytest.app"
+**User:** "GreenTest team, Chrome 120 on Mac, just go to any class and try to check out. Test link is staging.skytest.app"
 
 **Assistant:**
 
 📋 Ready to create this bug report:
 
-**Team:** SkyTest
+**Team:** GreenTest
 **Status:** Triage
 **Labels:** revised by ai, bug/major
 

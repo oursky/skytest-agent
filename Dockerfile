@@ -16,10 +16,10 @@ FROM base AS builder
 COPY --from=deps /app /app
 COPY . .
 
-ARG SKYTEST_VERSION=dev
-ENV NEXT_PUBLIC_SKYTEST_VERSION=$SKYTEST_VERSION
+ARG GREENTEST_VERSION=dev
+ENV NEXT_PUBLIC_GREENTEST_VERSION=$GREENTEST_VERSION
 
-RUN npm exec --workspace @skytest/web -- prisma generate
+RUN npm exec --workspace @greentest/web -- prisma generate
 RUN npm run build
 
 # Drop build-only artifacts before the runner stage copies apps/web. `.next/cache` alone is ~1.1 GB
@@ -77,9 +77,9 @@ COPY --from=builder --chown=pwuser:pwuser /app/packages/runner-protocol /app/pac
 RUN rm -rf /usr/lib/node_modules/npm /usr/bin/npm /usr/bin/npx
 
 # Keep mutable runtime state out of the (root-owned) application code directory.
-# SkyTest writes its instance-identity lockfile under <SKYTEST_RUNTIME_ROOT>/.skytest,
+# GreenTest writes its instance-identity lockfile under <GREENTEST_RUNTIME_ROOT>/.greentest,
 # so point that at a dedicated directory owned by the unprivileged runtime user.
-ENV SKYTEST_RUNTIME_ROOT=/app/runtime
+ENV GREENTEST_RUNTIME_ROOT=/app/runtime
 RUN mkdir -p /app/runtime && chown -R pwuser:pwuser /app/runtime
 
 USER pwuser

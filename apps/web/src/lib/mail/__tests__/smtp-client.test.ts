@@ -152,7 +152,7 @@ describe('SMTP transport', () => {
             await sendMail(
                 {
                     to: 'recipient@example.com',
-                    subject: 'Verify your SkyTest email address',
+                    subject: 'Verify your GreenTest email address',
                     text: 'Confirm this address: https://example.test/verify-email?token=abc',
                 },
                 mailSettings(server.port)
@@ -162,7 +162,7 @@ describe('SMTP transport', () => {
             const delivered = server.messages[0];
             expect(delivered).toContain('From: sender@example.com');
             expect(delivered).toContain('To: recipient@example.com');
-            expect(delivered).toContain('Subject: Verify your SkyTest email address');
+            expect(delivered).toContain('Subject: Verify your GreenTest email address');
             expect(delivered).toContain('https://example.test/verify-email?token=abc');
             expect(server.commands).toContain('MAIL FROM:<sender@example.com>');
             expect(server.commands).toContain('RCPT TO:<recipient@example.com>');
@@ -178,7 +178,7 @@ describe('SMTP transport', () => {
             await expect(
                 sendMail(
                     { to: 'recipient@example.com', subject: 'Hi', text: 'body' },
-                    mailSettings(server.port, { user: 'skytest', password: 'wrong-password' })
+                    mailSettings(server.port, { user: 'greentest', password: 'wrong-password' })
                 )
             ).rejects.toThrow(/AUTH PLAIN failed with 535/);
         } finally {

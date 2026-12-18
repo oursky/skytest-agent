@@ -21,8 +21,8 @@ async function writeFileAtomic(targetPath: string, content: string): Promise<voi
 export async function writeCatalogCaseFile(input: WriteCatalogCaseFileInput): Promise<{ sourceHash: string }> {
     const resolvedSourcePath = path.resolve(input.sourcePath);
     const pathSegments = resolvedSourcePath.split(path.sep).filter(Boolean);
-    if (!pathSegments.includes('.skytest')) {
-        throw new Error('Source path must be within a .skytest catalog directory');
+    if (!pathSegments.includes('.greentest')) {
+        throw new Error('Source path must be within a .greentest catalog directory');
     }
 
     const current = await readFile(resolvedSourcePath, 'utf8');

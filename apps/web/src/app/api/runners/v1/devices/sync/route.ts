@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import {
     deviceSyncRequestSchema,
     deviceSyncResponseSchema,
-} from '@skytest/runner-protocol';
+} from '@greentest/runner-protocol';
 import { createLogger } from '@/lib/core/logger';
 import { authenticateRunnerRequest } from '@/lib/runners/auth';
 import { syncRunnerDevices } from '@/lib/runners/device-sync-service';

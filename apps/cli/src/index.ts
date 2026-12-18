@@ -11,34 +11,34 @@ import { runSyncRunnersCommand } from './commands/sync-runners';
 import { runStartRunnerCommand } from './commands/start-runner';
 import { runStopRunnerCommand } from './commands/stop-runner';
 import { runUnpairRunnerCommand } from './commands/unpair-runner';
-import { parseSkytestCliCommand } from './cli-parser';
+import { parseGreenTestCliCommand } from './cli-parser';
 
 function printHelp(): void {
     console.log([
-        'SkyTest CLI (work in progress)',
+        'GreenTest CLI (work in progress)',
         '',
         'Usage:',
-        '  skytest-runner version',
-        '  skytest-runner init',
-        '  skytest-runner local setup',
-        '  skytest-runner local up [-d|--detach] [--timeout-ms <ms>]',
-        '  skytest-runner local down',
-        '  skytest-runner local status',
-        '  skytest-runner local update',
-        '  skytest-runner pair runner <pairing-token>',
-        '  skytest-runner start runner <runner-id> [--repair-token <pairing-token>]',
-        '  skytest-runner stop runner <runner-id>',
-        '  skytest-runner get runners [--json|--format text|json]',
-        '  skytest-runner sync runners [--json|--format text|json]',
-        '  skytest-runner describe runner <runner-id> [--json|--format text|json]',
-        '  skytest-runner logs runner <runner-id> [-f|--follow] [--tail <n>]',
-        '  skytest-runner unpair runner <runner-id>',
-        '  skytest-runner reset --force',
+        '  greentest-runner version',
+        '  greentest-runner init',
+        '  greentest-runner local setup',
+        '  greentest-runner local up [-d|--detach] [--timeout-ms <ms>]',
+        '  greentest-runner local down',
+        '  greentest-runner local status',
+        '  greentest-runner local update',
+        '  greentest-runner pair runner <pairing-token>',
+        '  greentest-runner start runner <runner-id> [--repair-token <pairing-token>]',
+        '  greentest-runner stop runner <runner-id>',
+        '  greentest-runner get runners [--json|--format text|json]',
+        '  greentest-runner sync runners [--json|--format text|json]',
+        '  greentest-runner describe runner <runner-id> [--json|--format text|json]',
+        '  greentest-runner logs runner <runner-id> [-f|--follow] [--tail <n>]',
+        '  greentest-runner unpair runner <runner-id>',
+        '  greentest-runner reset --force',
     ].join('\n'));
 }
 
 function resolveCliVersion(): string {
-    const version = process.env.SKYTEST_CLI_VERSION ?? process.env.npm_package_version;
+    const version = process.env.GREENTEST_CLI_VERSION ?? process.env.npm_package_version;
     if (!version || version.trim().length === 0) {
         return 'dev';
     }
@@ -46,7 +46,7 @@ function resolveCliVersion(): string {
 }
 
 async function main(): Promise<void> {
-    const command = parseSkytestCliCommand(process.argv.slice(2));
+    const command = parseGreenTestCliCommand(process.argv.slice(2));
 
     if (command.kind === 'help') {
         printHelp();

@@ -1,4 +1,4 @@
-import type { RunnerEventInput } from '@skytest/runner-protocol';
+import type { RunnerEventInput } from '@greentest/runner-protocol';
 import type { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/core/prisma';
 import { createLogger } from '@/lib/core/logger';

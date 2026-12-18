@@ -20,16 +20,16 @@ describe('state store', () => {
     let tempStateDir: string;
 
     beforeEach(async () => {
-        previousStateDir = process.env.SKYTEST_STATE_DIR;
-        tempStateDir = await mkdtemp(path.join(os.tmpdir(), 'skytest-cli-state-'));
-        process.env.SKYTEST_STATE_DIR = tempStateDir;
+        previousStateDir = process.env.GREENTEST_STATE_DIR;
+        tempStateDir = await mkdtemp(path.join(os.tmpdir(), 'greentest-cli-state-'));
+        process.env.GREENTEST_STATE_DIR = tempStateDir;
     });
 
     afterEach(async () => {
         if (previousStateDir === undefined) {
-            delete process.env.SKYTEST_STATE_DIR;
+            delete process.env.GREENTEST_STATE_DIR;
         } else {
-            process.env.SKYTEST_STATE_DIR = previousStateDir;
+            process.env.GREENTEST_STATE_DIR = previousStateDir;
         }
         await rm(tempStateDir, { recursive: true, force: true });
     });

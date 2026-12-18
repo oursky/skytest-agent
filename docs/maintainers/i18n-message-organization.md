@@ -1,6 +1,6 @@
 # I18n Message Organization
 
-SkyTest keeps each locale in matching feature-focused modules under
+GreenTest keeps each locale in matching feature-focused modules under
 `apps/web/src/i18n/locales/<locale>/`. The locale `index.ts` files assemble those modules into the
 flat `Messages` objects consumed by the application; translation keys and `t(...)` usage remain
 unchanged.
@@ -31,7 +31,7 @@ unchanged.
    to every locale `index.ts`.
 3. Keep each domain file under 200 lines. Split a growing domain by feature ownership instead of
    raising the limit.
-4. Run `npm run --workspace @skytest/web quality:check-config-i18n`.
+4. Run `npm run --workspace @greentest/web quality:check-config-i18n`.
 
 The guardrail discovers domain files automatically and rejects mismatched domains, missing or extra
 keys, duplicate keys, fragments omitted from an index, missing referenced keys, and oversized

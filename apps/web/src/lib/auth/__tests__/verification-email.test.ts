@@ -5,10 +5,10 @@ const { sendMail } = vi.hoisted(() => ({ sendMail: vi.fn().mockResolvedValue(und
 vi.mock('@/lib/mail/send', () => ({ sendMail }));
 
 const ENV = {
-    SKYTEST_BASE_URL: 'http://localhost:3000',
+    GREENTEST_BASE_URL: 'http://localhost:3000',
     MCP_RESOURCE_URI: 'http://localhost:3000/api/mcp',
     BETTER_AUTH_SECRET: 'test-secret-value-that-is-long-enough-000000',
-    DATABASE_URL: 'postgresql://postgres:postgres@127.0.0.1:5432/skytest_agent?schema=public',
+    DATABASE_URL: 'postgresql://postgres:postgres@127.0.0.1:5432/greentest_agent?schema=public',
 };
 
 describe('verification email delivery', () => {

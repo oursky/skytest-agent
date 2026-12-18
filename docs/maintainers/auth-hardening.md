@@ -32,7 +32,7 @@ private address, trading a small account problem for a much larger one.
 
 `requireEmailVerification` is on. better-auth then does not create a session on sign-up, so an
 unverified address holds no access at all. The verification link points at
-`${SKYTEST_BASE_URL}/verify-email`, so the app owns that route.
+`${GREENTEST_BASE_URL}/verify-email`, so the app owns that route.
 
 The three accounts that existed before this change are backfilled to `emailVerified = true` in
 the migration. They were admitted under the old rule, and leaving them unverified would lock the
@@ -93,8 +93,8 @@ Two settings close a deployment to a single tenant:
 
 | Variable | Effect |
 | --- | --- |
-| `SKYTEST_DISABLE_SIGN_UP=true` | `POST /api/auth/sign-up/email` answers 400 `EMAIL_PASSWORD_SIGN_UP_DISABLED` and the sign-in page hides the sign-up form |
-| `SKYTEST_ALLOWED_LOGIN_EMAILS=one@example.com` | Only the listed addresses may sign in or sign up; any other is refused with 403 `ACCOUNT_NOT_ALLOWED` |
+| `GREENTEST_DISABLE_SIGN_UP=true` | `POST /api/auth/sign-up/email` answers 400 `EMAIL_PASSWORD_SIGN_UP_DISABLED` and the sign-in page hides the sign-up form |
+| `GREENTEST_ALLOWED_LOGIN_EMAILS=one@example.com` | Only the listed addresses may sign in or sign up; any other is refused with 403 `ACCOUNT_NOT_ALLOWED` |
 
 The allowlist is enforced at the auth route, because Better Auth has no per-email sign-in hook.
 The check sits on a clone of the request body so the library still receives the original stream.
@@ -118,15 +118,15 @@ callback and the page without new infrastructure.
 ## Verifying
 
 ```
-npm run --workspace @skytest/web test
-npm run --workspace @skytest/web lint
+npm run --workspace @greentest/web test
+npm run --workspace @greentest/web lint
 ```
 
 Restart the control plane after changing configuration. The config is read when the process
 starts.
 
 The two auth smoke scripts need an account to sign in as. They draw their fixture addresses from
-`SKYTEST_ALLOWED_LOGIN_EMAILS` when it is set, and stop with an explicit precondition error when
+`GREENTEST_ALLOWED_LOGIN_EMAILS` when it is set, and stop with an explicit precondition error when
 every allowlisted address already has an account, because they cannot know its password. To run
 the smoke against a locked deployment, add a spare address to the allowlist for the duration of
-the run, or leave the allowlist unset and only set `SKYTEST_DISABLE_SIGN_UP`.
+the run, or leave the allowlist unset and only set `GREENTEST_DISABLE_SIGN_UP`.

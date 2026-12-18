@@ -8,8 +8,8 @@
  * Accounts are provisioned directly in the database and then signed in over HTTP, so the run works
  * with registration open or closed. The sign-up endpoint is still exercised over HTTP against the
  * policy the deployment advertises in its environment:
- *   SKYTEST_DISABLE_SIGN_UP=true
- *   SKYTEST_ALLOWED_LOGIN_EMAILS=one@example.com
+ *   GREENTEST_DISABLE_SIGN_UP=true
+ *   GREENTEST_ALLOWED_LOGIN_EMAILS=one@example.com
  * An allowlist also decides which fixture addresses the run may own. Each listed address without
  * an account is provisioned and removed by the run, so the multi-account checks only run when the
  * list has enough free addresses.
@@ -25,7 +25,7 @@ import { config as loadEnv } from 'dotenv';
 // The database helpers reuse the app's Prisma client, which reads the same environment.
 loadEnv({ path: new URL('../../../../.env.local', import.meta.url).pathname });
 
-const BASE_URL = (process.env.SKYTEST_BASE_URL ?? 'http://localhost:3000').replace(/\/+$/, '');
+const BASE_URL = (process.env.GREENTEST_BASE_URL ?? 'http://localhost:3000').replace(/\/+$/, '');
 const MCP_RESOURCE_URI = process.env.MCP_RESOURCE_URI ?? `${BASE_URL}/api/mcp`;
 const RUN = `${Date.now()}`;
 // Generated per run so an interrupted run never leaves an account whose password is in this file.
@@ -60,7 +60,7 @@ function readConfigValue(key: string): string {
 }
 
 function readSignUpDisabled(): boolean {
-    const value = readConfigValue('SKYTEST_DISABLE_SIGN_UP');
+    const value = readConfigValue('GREENTEST_DISABLE_SIGN_UP');
     if (value === '' || value === 'false') {
         return false;
     }
@@ -68,11 +68,11 @@ function readSignUpDisabled(): boolean {
         return true;
     }
     // The app refuses to start on any other value, so a running deployment never reaches this.
-    throw new Error(`SKYTEST_DISABLE_SIGN_UP must be "true" or "false", received "${value}"`);
+    throw new Error(`GREENTEST_DISABLE_SIGN_UP must be "true" or "false", received "${value}"`);
 }
 
 function readAllowedLoginEmails(): string[] {
-    const configured = readConfigValue('SKYTEST_ALLOWED_LOGIN_EMAILS');
+    const configured = readConfigValue('GREENTEST_ALLOWED_LOGIN_EMAILS');
     if (configured.length === 0) {
         return [];
     }
@@ -82,7 +82,7 @@ function readAllowedLoginEmails(): string[] {
         .map((value) => value.trim().toLowerCase())
         .filter((value) => value.length > 0);
     if (emails.length === 0) {
-        throw new Error('SKYTEST_ALLOWED_LOGIN_EMAILS must list at least one address or be empty');
+        throw new Error('GREENTEST_ALLOWED_LOGIN_EMAILS must list at least one address or be empty');
     }
     return emails;
 }
@@ -172,10 +172,10 @@ async function planFixtures(): Promise<FixturePlan> {
     }
     if (free.length === 0) {
         throw new Error(
-            `SKYTEST_ALLOWED_LOGIN_EMAILS lists only addresses that already have accounts `
+            `GREENTEST_ALLOWED_LOGIN_EMAILS lists only addresses that already have accounts `
             + `(${ALLOWED_LOGIN_EMAILS.join(', ')}), so this run cannot sign in as any of them. `
             + 'Add an allowlisted address without an account for the duration of the run, or '
-            + 'unset SKYTEST_ALLOWED_LOGIN_EMAILS.'
+            + 'unset GREENTEST_ALLOWED_LOGIN_EMAILS.'
         );
     }
 
@@ -224,7 +224,7 @@ function skip(message: string): void {
 }
 
 function skipAllowlistShortfall(checkName: string): void {
-    skip(`${checkName}: SKYTEST_ALLOWED_LOGIN_EMAILS has fewer addresses without an account than the check needs`);
+    skip(`${checkName}: GREENTEST_ALLOWED_LOGIN_EMAILS has fewer addresses without an account than the check needs`);
 }
 
 function decodeJwtPart(part: string): Record<string, unknown> {

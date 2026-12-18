@@ -44,7 +44,7 @@ function enforceScopesOnRegistration(server: McpServer): void {
 
 export function createMcpServer(): McpServer {
     const server = new McpServer(
-        { name: 'skytest-agent', version: '1.0.0' },
+        { name: 'greentest-agent', version: '1.0.0' },
         { capabilities: { tools: {} } }
     );
 

@@ -1,11 +1,11 @@
-# SkyTest Skills
+# GreenTest Skills
 
-SkyTest skills for MCP-capable agents. Two skills cover the full lifecycle: `skytest` creates and manages test cases directly from user instructions (no separate explore/plan phase), and `skytest-fix` diagnoses and repairs failing runs.
+GreenTest skills for MCP-capable agents. Two skills cover the full lifecycle: `greentest` creates and manages test cases directly from user instructions (no separate explore/plan phase), and `greentest-fix` diagnoses and repairs failing runs.
 
 | Skill | Command | Description |
 |-------|---------|-------------|
-| [skytest](./skytest/SKILL.md) | `/skytest` | Create, update, run, and manage test cases via MCP from short prompts or exact step lists — playwright-code-first for deterministic interactions |
-| [skytest-fix](./skytest-fix/SKILL.md) | `/skytest-fix` | Diagnose failing runs with a failure taxonomy and stabilize tests, defaulting to playwright-code conversion for flaky interaction steps |
+| [greentest](./greentest/SKILL.md) | `/greentest` | Create, update, run, and manage test cases via MCP from short prompts or exact step lists — playwright-code-first for deterministic interactions |
+| [greentest-fix](./greentest-fix/SKILL.md) | `/greentest-fix` | Diagnose failing runs with a failure taxonomy and stabilize tests, defaulting to playwright-code conversion for flaky interaction steps |
 
 ## Design Notes
 

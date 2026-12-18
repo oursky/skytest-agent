@@ -15,4 +15,4 @@ export const ZH_HANT_CHROME_BRIDGE_MESSAGES = {
   "chromeBridge.check.passed": "端點有回應，權杖亦已通過驗證。",
   "chromeBridge.check.failed": "檢查未通過。",
   "chromeBridge.check.failedHint": "無權杖請求應回傳 HTTP 401，帶權杖請求應回傳 200 或 502。帶權杖仍回傳 401，代表權杖與 control plane 不符。網絡錯誤代表這台機器無法連到端點。",
-};
+} satisfies Messages;

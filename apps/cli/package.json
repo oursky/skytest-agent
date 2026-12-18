@@ -1,16 +1,16 @@
 {
-  "name": "@skytest/cli",
+  "name": "@greentest/cli",
   "version": "0.1.0",
   "private": true,
   "type": "module",
   "bin": {
-    "skytest-runner": "./src/index.ts"
+    "greentest-runner": "./src/index.ts"
   },
   "scripts": {
-    "skytest-runner": "node --import tsx src/index.ts",
-    "skytest-runner:help": "node --import tsx src/index.ts --help"
+    "greentest-runner": "node --import tsx src/index.ts",
+    "greentest-runner:help": "node --import tsx src/index.ts --help"
   },
   "dependencies": {
-    "@skytest/runner-protocol": "0.1.0"
+    "@greentest/runner-protocol": "0.1.0"
   }
 }

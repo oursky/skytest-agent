@@ -106,7 +106,7 @@ describe('POST /api/test-runs/dispatch runtime identity', () => {
             schemaVersion: 1,
             instanceId: 'inst_test_instance',
             instanceType: 'worktree',
-            instanceName: 'skytest-agent-worktree-a',
+            instanceName: 'greentest-agent-worktree-a',
             generatedAt: '2026-04-06T00:00:00.000Z',
         });
         mocks.loadRuntimeConfigForCwd.mockResolvedValue({
@@ -149,14 +149,14 @@ describe('POST /api/test-runs/dispatch runtime identity', () => {
         expect(mocks.testRunCreate).not.toHaveBeenCalled();
         expect(payload).toMatchObject({
             code: 'VALIDATION_ERROR',
-            error: `Runtime instance identity initialization failed. Ensure the server can write to ${path.join(process.cwd(), '.skytest')}.`,
+            error: `Runtime instance identity initialization failed. Ensure the server can write to ${path.join(process.cwd(), '.greentest')}.`,
         });
     });
 
     it('uses source runtime root for instance identity when source-backed', async () => {
         mocks.testCaseFindUnique.mockResolvedValue({
             id: 'tc-1',
-            source: '/tmp/sample-workspace/examples/self-host/.skytest/tests/scenario-a/CASE-A02.case.yaml',
+            source: '/tmp/sample-workspace/examples/self-host/.greentest/tests/scenario-a/CASE-A02.case.yaml',
             project: {
                 id: 'project-1',
                 teamId: 'team-1',

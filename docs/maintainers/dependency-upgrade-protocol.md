@@ -56,7 +56,7 @@ Run:
 
 ```bash
 npm install
-npm run --workspace @skytest/web security:check-lockfile-floors
+npm run --workspace @greentest/web security:check-lockfile-floors
 ```
 
 This script walks every `node_modules/**` path in `package-lock.json` and fails if any entry is below the minimum known-safe version.
@@ -82,7 +82,7 @@ npm run verify
 If `verify` fails, **do not describe the failure by guess**. Run:
 
 ```bash
-npm run --workspace @skytest/web verify:explain
+npm run --workspace @greentest/web verify:explain
 ```
 
 which prints a `VERIFY_FAILURE` block with the exact failing checker. Attribute the failure by that checker name, not by assumption. Never commit on top of a red `main`.

@@ -483,7 +483,7 @@ export async function setupExecutionTargets(
             }
 
             try {
-                await androidDevice.shell('echo skytest-ready');
+                await androidDevice.shell('echo greentest-ready');
             } catch (error) {
                 const readyCheckError = getErrorMessage(error);
                 if (!isRecoverableAndroidAdbConnectionError(readyCheckError)) {

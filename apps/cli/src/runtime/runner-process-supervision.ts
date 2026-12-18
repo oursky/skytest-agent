@@ -3,13 +3,13 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseEnv } from 'node:util';
-import { RUNNER_MINIMUM_VERSION, resolveHostFingerprint } from '@skytest/runner-protocol';
+import { RUNNER_MINIMUM_VERSION, resolveHostFingerprint } from '@greentest/runner-protocol';
 import type { LocalRunnerCredential, LocalRunnerMetadata } from '../state/types';
 import { isProcessAlive, startDetachedRunnerProcess } from './process';
 
 const DEFAULT_RUNNER_VERSION = process.env.RUNNER_VERSION ?? RUNNER_MINIMUM_VERSION;
 const STARTUP_HEALTH_CHECK_MS = 500;
-const RUNNER_ENV_FILE_ENV = 'SKYTEST_RUNNER_ENV_FILE';
+const RUNNER_ENV_FILE_ENV = 'GREENTEST_RUNNER_ENV_FILE';
 
 type RunnerEnv = Record<string, string | undefined>;
 
@@ -37,7 +37,7 @@ function resolveRunnerEnvFileCandidates(): string[] {
     const configuredEnvFile = process.env[RUNNER_ENV_FILE_ENV]?.trim();
     const env = process.env.NODE_ENV ?? 'development';
     const repoRoot = resolveRepoRoot();
-    const defaultUserEnvFile = path.join(os.homedir(), '.config', 'skytest', 'runner.env');
+    const defaultUserEnvFile = path.join(os.homedir(), '.config', 'greentest', 'runner.env');
     const candidates = [
         configuredEnvFile ? path.resolve(configuredEnvFile) : null,
         defaultUserEnvFile,
@@ -101,16 +101,16 @@ async function loadLocalRunnerEnv(): Promise<RunnerEnv> {
 
     return {
         ...result,
-        MIDSCENE_MODEL_BASE_URL: process.env.SKYTEST_MIDSCENE_MODEL_BASE_URL?.trim() || result.MIDSCENE_MODEL_BASE_URL,
-        MIDSCENE_MODEL_NAME: process.env.SKYTEST_MIDSCENE_MODEL_NAME?.trim() || result.MIDSCENE_MODEL_NAME,
-        MIDSCENE_MODEL_FAMILY: process.env.SKYTEST_MIDSCENE_MODEL_FAMILY?.trim() || result.MIDSCENE_MODEL_FAMILY,
-        MIDSCENE_PLANNING_MODEL_BASE_URL: process.env.SKYTEST_MIDSCENE_PLANNING_MODEL_BASE_URL?.trim() || result.MIDSCENE_PLANNING_MODEL_BASE_URL,
-        MIDSCENE_PLANNING_MODEL_NAME: process.env.SKYTEST_MIDSCENE_PLANNING_MODEL_NAME?.trim() || result.MIDSCENE_PLANNING_MODEL_NAME,
-        MIDSCENE_PLANNING_MODEL_FAMILY: process.env.SKYTEST_MIDSCENE_PLANNING_MODEL_FAMILY?.trim() || result.MIDSCENE_PLANNING_MODEL_FAMILY,
-        MIDSCENE_INSIGHT_MODEL_BASE_URL: process.env.SKYTEST_MIDSCENE_INSIGHT_MODEL_BASE_URL?.trim() || result.MIDSCENE_INSIGHT_MODEL_BASE_URL,
-        MIDSCENE_INSIGHT_MODEL_NAME: process.env.SKYTEST_MIDSCENE_INSIGHT_MODEL_NAME?.trim() || result.MIDSCENE_INSIGHT_MODEL_NAME,
-        MIDSCENE_INSIGHT_MODEL_FAMILY: process.env.SKYTEST_MIDSCENE_INSIGHT_MODEL_FAMILY?.trim() || result.MIDSCENE_INSIGHT_MODEL_FAMILY,
-        MIDSCENE_MODEL_TEMPERATURE: process.env.SKYTEST_MIDSCENE_MODEL_TEMPERATURE?.trim() || result.MIDSCENE_MODEL_TEMPERATURE,
+        MIDSCENE_MODEL_BASE_URL: process.env.GREENTEST_MIDSCENE_MODEL_BASE_URL?.trim() || result.MIDSCENE_MODEL_BASE_URL,
+        MIDSCENE_MODEL_NAME: process.env.GREENTEST_MIDSCENE_MODEL_NAME?.trim() || result.MIDSCENE_MODEL_NAME,
+        MIDSCENE_MODEL_FAMILY: process.env.GREENTEST_MIDSCENE_MODEL_FAMILY?.trim() || result.MIDSCENE_MODEL_FAMILY,
+        MIDSCENE_PLANNING_MODEL_BASE_URL: process.env.GREENTEST_MIDSCENE_PLANNING_MODEL_BASE_URL?.trim() || result.MIDSCENE_PLANNING_MODEL_BASE_URL,
+        MIDSCENE_PLANNING_MODEL_NAME: process.env.GREENTEST_MIDSCENE_PLANNING_MODEL_NAME?.trim() || result.MIDSCENE_PLANNING_MODEL_NAME,
+        MIDSCENE_PLANNING_MODEL_FAMILY: process.env.GREENTEST_MIDSCENE_PLANNING_MODEL_FAMILY?.trim() || result.MIDSCENE_PLANNING_MODEL_FAMILY,
+        MIDSCENE_INSIGHT_MODEL_BASE_URL: process.env.GREENTEST_MIDSCENE_INSIGHT_MODEL_BASE_URL?.trim() || result.MIDSCENE_INSIGHT_MODEL_BASE_URL,
+        MIDSCENE_INSIGHT_MODEL_NAME: process.env.GREENTEST_MIDSCENE_INSIGHT_MODEL_NAME?.trim() || result.MIDSCENE_INSIGHT_MODEL_NAME,
+        MIDSCENE_INSIGHT_MODEL_FAMILY: process.env.GREENTEST_MIDSCENE_INSIGHT_MODEL_FAMILY?.trim() || result.MIDSCENE_INSIGHT_MODEL_FAMILY,
+        MIDSCENE_MODEL_TEMPERATURE: process.env.GREENTEST_MIDSCENE_MODEL_TEMPERATURE?.trim() || result.MIDSCENE_MODEL_TEMPERATURE,
     };
 }
 
@@ -142,9 +142,9 @@ export async function startManagedRunnerProcess(input: {
             RUNNER_DISPLAY_ID: input.metadata.localRunnerId,
             RUNNER_HOST_FINGERPRINT: resolveHostFingerprint(),
             RUNNER_TOKEN: input.credential.runnerToken,
-            SKYTEST_RUNNER_STATE_DIR: input.runtimeStateDir,
-            SKYTEST_RUNNER_DISABLE_KEYCHAIN: '1',
-            SKYTEST_RUNNER_QUIET: '1',
+            GREENTEST_RUNNER_STATE_DIR: input.runtimeStateDir,
+            GREENTEST_RUNNER_DISABLE_KEYCHAIN: '1',
+            GREENTEST_RUNNER_QUIET: '1',
             MIDSCENE_RUN_DIR: resolveManagedMidsceneRunDir({
                 runtimeStateDir: input.runtimeStateDir,
                 loadedEnv,

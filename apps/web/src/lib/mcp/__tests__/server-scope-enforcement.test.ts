@@ -50,7 +50,7 @@ async function connectClient(scopes: readonly string[]) {
         token: 'test-token',
         clientId: 'dcrc_client',
         scopes: [...scopes],
-        extra: { skytestUserId: 'user-1' },
+        extra: { greentestUserId: 'user-1' },
     };
     const send = clientTransport.send.bind(clientTransport);
     clientTransport.send = (message, options) => send(message, { ...options, authInfo });

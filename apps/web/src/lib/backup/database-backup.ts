@@ -193,8 +193,8 @@ export async function runDatabaseBackupIfDue(now = new Date()): Promise<Database
     inFlight = true;
     const stamp = now.toISOString().replace(/[:.]/g, '-');
     const workingDir = path.join(getRuntimeRootDir(), 'backups');
-    const dumpPath = path.join(workingDir, `skytest-${stamp}.dump`);
-    const objectKey = `${appConfig.databaseBackup.objectPrefix}skytest-${stamp}.dump`;
+    const dumpPath = path.join(workingDir, `greentest-${stamp}.dump`);
+    const objectKey = `${appConfig.databaseBackup.objectPrefix}greentest-${stamp}.dump`;
 
     try {
         await mkdir(workingDir, { recursive: true });

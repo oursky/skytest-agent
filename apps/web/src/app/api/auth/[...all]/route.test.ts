@@ -45,7 +45,7 @@ describe('/api/auth/[...all]', () => {
     it('refuses sign-up when the mail transport is unavailable', async () => {
         mocks.checkMailTransportReady.mockResolvedValue({
             ready: false,
-            reason: 'Mail transport is not configured: set SKYTEST_MAIL_HOST and SKYTEST_MAIL_FROM',
+            reason: 'Mail transport is not configured: set GREENTEST_MAIL_HOST and GREENTEST_MAIL_FROM',
         });
 
         const response = await POST(

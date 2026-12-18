@@ -4,9 +4,9 @@ import { prisma } from '../../src/lib/core/prisma';
 import { encrypt } from '../../src/lib/security/crypto';
 import { BROWSER_EXECUTION_CAPABILITY } from '../../src/lib/runners/constants';
 
-if (process.env.SKYTEST_BROWSER_WORKER !== 'true') {
+if (process.env.GREENTEST_BROWSER_WORKER !== 'true') {
     // This must be set before the dynamic import below so app config resolves worker mode correctly.
-    process.env.SKYTEST_BROWSER_WORKER = 'true';
+    process.env.GREENTEST_BROWSER_WORKER = 'true';
 }
 
 const TERMINAL_STATUSES = new Set(['PASS', 'FAIL', 'CANCELLED']);
@@ -44,7 +44,7 @@ async function main() {
     const { getActiveLocalBrowserRunIds } = await import('../../src/lib/runtime/local-browser-runner');
     const runSeed = `load-gate-browser-${Date.now()}`;
     const targetUrl = process.env.LOAD_GATE_BROWSER_URL?.trim();
-    const metricsFilePath = process.env.LOAD_GATE_BROWSER_METRICS_FILE ?? '/tmp/skytest-browser-gate-metrics.json';
+    const metricsFilePath = process.env.LOAD_GATE_BROWSER_METRICS_FILE ?? '/tmp/greentest-browser-gate-metrics.json';
     const runCount = parseBoundedIntEnv({
         name: 'LOAD_GATE_BROWSER_RUN_COUNT',
         fallback: 20,

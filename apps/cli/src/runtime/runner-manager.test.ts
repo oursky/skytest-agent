@@ -17,49 +17,49 @@ describe('resolveManagedMidsceneRunDir', () => {
         delete process.env.MIDSCENE_RUN_DIR;
 
         const resolved = resolveManagedMidsceneRunDir({
-            runtimeStateDir: '/tmp/skytest/runtime',
+            runtimeStateDir: '/tmp/greentest/runtime',
             loadedEnv: {},
         });
 
-        expect(resolved).toBe('/tmp/skytest/runtime/midscene');
+        expect(resolved).toBe('/tmp/greentest/runtime/midscene');
     });
 
     it('resolves relative MIDSCENE_RUN_DIR against runtime state dir', () => {
         delete process.env.MIDSCENE_RUN_DIR;
 
         const resolved = resolveManagedMidsceneRunDir({
-            runtimeStateDir: '/tmp/skytest/runtime',
+            runtimeStateDir: '/tmp/greentest/runtime',
             loadedEnv: {
-                MIDSCENE_RUN_DIR: 'skytest-perf',
+                MIDSCENE_RUN_DIR: 'greentest-perf',
             },
         });
 
-        expect(resolved).toBe('/tmp/skytest/runtime/skytest-perf');
+        expect(resolved).toBe('/tmp/greentest/runtime/greentest-perf');
     });
 
     it('keeps absolute MIDSCENE_RUN_DIR as-is', () => {
         delete process.env.MIDSCENE_RUN_DIR;
 
         const resolved = resolveManagedMidsceneRunDir({
-            runtimeStateDir: '/tmp/skytest/runtime',
+            runtimeStateDir: '/tmp/greentest/runtime',
             loadedEnv: {
-                MIDSCENE_RUN_DIR: '/var/tmp/skytest-midscene',
+                MIDSCENE_RUN_DIR: '/var/tmp/greentest-midscene',
             },
         });
 
-        expect(resolved).toBe('/var/tmp/skytest-midscene');
+        expect(resolved).toBe('/var/tmp/greentest-midscene');
     });
 
     it('prefers process env over loaded env', () => {
         process.env.MIDSCENE_RUN_DIR = 'from-process-env';
 
         const resolved = resolveManagedMidsceneRunDir({
-            runtimeStateDir: '/tmp/skytest/runtime',
+            runtimeStateDir: '/tmp/greentest/runtime',
             loadedEnv: {
                 MIDSCENE_RUN_DIR: 'from-loaded-env',
             },
         });
 
-        expect(resolved).toBe(path.join('/tmp/skytest/runtime', 'from-process-env'));
+        expect(resolved).toBe(path.join('/tmp/greentest/runtime', 'from-process-env'));
     });
 });

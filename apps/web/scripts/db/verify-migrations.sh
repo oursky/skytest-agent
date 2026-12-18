@@ -39,8 +39,8 @@ create_database() {
   local db_name="$1"
   local admin_url="$2"
 
-  echo "DROP DATABASE IF EXISTS \"${db_name}\";" | npm exec --workspace @skytest/web -- prisma db execute --stdin --url "$admin_url" >/dev/null
-  echo "CREATE DATABASE \"${db_name}\";" | npm exec --workspace @skytest/web -- prisma db execute --stdin --url "$admin_url" >/dev/null
+  echo "DROP DATABASE IF EXISTS \"${db_name}\";" | npm exec --workspace @greentest/web -- prisma db execute --stdin --url "$admin_url" >/dev/null
+  echo "CREATE DATABASE \"${db_name}\";" | npm exec --workspace @greentest/web -- prisma db execute --stdin --url "$admin_url" >/dev/null
 }
 
 drop_database() {
@@ -48,7 +48,7 @@ drop_database() {
   local admin_url="$2"
 
   if [ -n "$db_name" ]; then
-    echo "DROP DATABASE IF EXISTS \"${db_name}\";" | npm exec --workspace @skytest/web -- prisma db execute --stdin --url "$admin_url" >/dev/null 2>&1 || true
+    echo "DROP DATABASE IF EXISTS \"${db_name}\";" | npm exec --workspace @greentest/web -- prisma db execute --stdin --url "$admin_url" >/dev/null 2>&1 || true
   fi
 }
 
@@ -97,8 +97,8 @@ IFS=$'\n' migration_dirs=($(printf '%s\n' "${migration_dirs[@]}" | sort))
 unset IFS
 
 random_suffix="$(date +%s)_${RANDOM}_$$"
-FULL_DB_NAME="skytest_migrate_full_${random_suffix}"
-PREV_DB_NAME="skytest_migrate_prev_${random_suffix}"
+FULL_DB_NAME="greentest_migrate_full_${random_suffix}"
+PREV_DB_NAME="greentest_migrate_prev_${random_suffix}"
 ADMIN_URL=$(make_db_url "postgres")
 FULL_DB_URL=$(make_db_url "$FULL_DB_NAME")
 PREV_DB_URL=$(make_db_url "$PREV_DB_NAME")
@@ -106,10 +106,10 @@ PREV_DB_URL=$(make_db_url "$PREV_DB_NAME")
 create_database "$FULL_DB_NAME" "$ADMIN_URL"
 
 echo "Applying migrations to empty database from first migration"
-DATABASE_URL="$FULL_DB_URL" npm exec --workspace @skytest/web -- prisma migrate deploy --schema "$SCHEMA_PATH" >/dev/null
+DATABASE_URL="$FULL_DB_URL" npm exec --workspace @greentest/web -- prisma migrate deploy --schema "$SCHEMA_PATH" >/dev/null
 
 echo "Re-applying migrations to verify idempotency"
-DATABASE_URL="$FULL_DB_URL" npm exec --workspace @skytest/web -- prisma migrate deploy --schema "$SCHEMA_PATH" >/dev/null
+DATABASE_URL="$FULL_DB_URL" npm exec --workspace @greentest/web -- prisma migrate deploy --schema "$SCHEMA_PATH" >/dev/null
 
 if [ "${#migration_dirs[@]}" -lt 2 ]; then
   echo "Only one migration found; skipping rollback simulation"
@@ -119,7 +119,7 @@ fi
 
 latest_index=$((${#migration_dirs[@]} - 1))
 latest_migration="${migration_dirs[$latest_index]}"
-TMP_WORK_DIR=$(mktemp -d "${TMPDIR:-/tmp}/skytest-migration-check.XXXXXX")
+TMP_WORK_DIR=$(mktemp -d "${TMPDIR:-/tmp}/greentest-migration-check.XXXXXX")
 TMP_PRISMA_DIR="$TMP_WORK_DIR/prisma"
 mkdir -p "$TMP_PRISMA_DIR/migrations"
 cp "$SCHEMA_PATH" "$TMP_PRISMA_DIR/schema.prisma"
@@ -137,24 +137,24 @@ done
 create_database "$PREV_DB_NAME" "$ADMIN_URL"
 
 echo "Applying migrations up to previous state (excluding latest: $latest_migration)"
-DATABASE_URL="$PREV_DB_URL" npm exec --workspace @skytest/web -- prisma migrate deploy --schema "$TMP_PRISMA_DIR/schema.prisma" >/dev/null
+DATABASE_URL="$PREV_DB_URL" npm exec --workspace @greentest/web -- prisma migrate deploy --schema "$TMP_PRISMA_DIR/schema.prisma" >/dev/null
 
 ROLLBACK_SQL="$TMP_WORK_DIR/rollback.sql"
 VERIFY_SQL="$TMP_WORK_DIR/rollback-verify.sql"
 
 echo "Generating rollback SQL from latest schema to previous schema"
-npm exec --workspace @skytest/web -- prisma migrate diff --from-url "$FULL_DB_URL" --to-url "$PREV_DB_URL" --script > "$ROLLBACK_SQL"
+npm exec --workspace @greentest/web -- prisma migrate diff --from-url "$FULL_DB_URL" --to-url "$PREV_DB_URL" --script > "$ROLLBACK_SQL"
 sanitize_diff_script "$ROLLBACK_SQL"
 
 if non_comment_sql_exists "$ROLLBACK_SQL"; then
   echo "Applying generated rollback SQL"
-  npm exec --workspace @skytest/web -- prisma db execute --url "$FULL_DB_URL" --file "$ROLLBACK_SQL" >/dev/null
+  npm exec --workspace @greentest/web -- prisma db execute --url "$FULL_DB_URL" --file "$ROLLBACK_SQL" >/dev/null
 else
   echo "Rollback diff is empty; no schema rollback SQL to apply"
 fi
 
 echo "Verifying rolled back schema matches previous schema"
-npm exec --workspace @skytest/web -- prisma migrate diff --from-url "$FULL_DB_URL" --to-url "$PREV_DB_URL" --script > "$VERIFY_SQL"
+npm exec --workspace @greentest/web -- prisma migrate diff --from-url "$FULL_DB_URL" --to-url "$PREV_DB_URL" --script > "$VERIFY_SQL"
 sanitize_diff_script "$VERIFY_SQL"
 if non_comment_sql_exists "$VERIFY_SQL"; then
   echo "Schema mismatch after rollback simulation:" >&2

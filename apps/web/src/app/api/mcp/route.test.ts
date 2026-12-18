@@ -2,8 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SignJWT, exportJWK, generateKeyPair, type CryptoKey, type JWK } from 'jose';
 
 const ISSUER = 'https://issuer.test.example';
-const RESOURCE_URI = 'https://skytest.test.example/api/mcp';
-const METADATA_URL = 'https://skytest.test.example/.well-known/oauth-protected-resource/api/mcp';
+const RESOURCE_URI = 'https://greentest.test.example/api/mcp';
+const METADATA_URL = 'https://greentest.test.example/.well-known/oauth-protected-resource/api/mcp';
 const JWKS_URI = `${ISSUER}/oauth2/jwks`;
 
 const mocks = vi.hoisted(() => ({
@@ -102,7 +102,7 @@ beforeEach(async () => {
     publicJwk.alg = 'RS256';
     otherPrivateKey = (await generateKeyPair('RS256')).privateKey;
 
-    process.env.SKYTEST_BASE_URL = ISSUER;
+    process.env.GREENTEST_BASE_URL = ISSUER;
     process.env.MCP_RESOURCE_URI = RESOURCE_URI;
 
     __resetMcpOauthCachesForTests();
@@ -161,7 +161,7 @@ describe('MCP route OAuth authentication', () => {
 
         const [, options] = mocks.handleRequest.mock.calls[0];
         expect(options.authInfo.clientId).toBe('dcrc_testclient');
-        expect(options.authInfo.extra).toEqual({ skytestUserId: 'user-1' });
+        expect(options.authInfo.extra).toEqual({ greentestUserId: 'user-1' });
         expect(options.authInfo.scopes).toContain('read:tools');
     });
 
@@ -321,7 +321,7 @@ describe('MCP route token validation', () => {
 });
 
 describe('MCP route user resolution', () => {
-    it('denies a verified subject with no SkyTest account', async () => {
+    it('denies a verified subject with no GreenTest account', async () => {
         mocks.userFindUnique.mockResolvedValue(null);
         const token = await createToken();
 
@@ -340,8 +340,8 @@ describe('MCP route user resolution', () => {
         await POST(mcpRequest({ token: second, body: { jsonrpc: '2.0', id: 2, method: 'tools/list' } }));
 
         const [[, firstOptions], [, secondOptions]] = mocks.handleRequest.mock.calls;
-        expect(firstOptions.authInfo.extra.skytestUserId).toBe('user-1');
-        expect(secondOptions.authInfo.extra.skytestUserId).toBe('user-1');
+        expect(firstOptions.authInfo.extra.greentestUserId).toBe('user-1');
+        expect(secondOptions.authInfo.extra.greentestUserId).toBe('user-1');
         expect(firstOptions.authInfo.clientId).not.toBe(secondOptions.authInfo.clientId);
     });
 });

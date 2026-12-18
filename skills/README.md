@@ -4,15 +4,15 @@ This directory is organized into three skill sets:
 
 - [development-skills](./development-skills/README.md): skills for contributors working on this codebase (planning, debugging, reviewing, and commit workflows).
 - [linear-skills](./linear-skills/README.md): skills for creating/revising Linear bug reports and converting bug tickets into regression tests.
-- [skytest-skills](./skytest-skills/README.md): skills for creating/managing test cases via MCP directly from user instructions, and fixing unstable test flows.
+- [greentest-skills](./greentest-skills/README.md): skills for creating/managing test cases via MCP directly from user instructions, and fixing unstable test flows.
 
 ## Installation
 
 Copy the skill folders to your local skills directory for your agent client.
 
 ```bash
-mkdir -p ~/.agents/skills/skytest-skills
-cp -r skills/skytest-skills/. ~/.agents/skills/skytest-skills/
+mkdir -p ~/.agents/skills/greentest-skills
+cp -r skills/greentest-skills/. ~/.agents/skills/greentest-skills/
 
 mkdir -p ~/.agents/skills/linear-skills
 cp -r skills/linear-skills/. ~/.agents/skills/linear-skills/

@@ -98,7 +98,7 @@ When the user replies with an approval signal ("ok", "please commit", "go ahead"
 
 Run `npm run verify` once for the staged set (repo rule: lint, TypeScript compile, dependency audit before committing).
 
-- If it fails, run `npm run --workspace @skytest/web verify:explain` to attribute the failure to its checker, report the attribution, and **do not commit** — unless the user explicitly waives verification.
+- If it fails, run `npm run --workspace @greentest/web verify:explain` to attribute the failure to its checker, report the attribution, and **do not commit** — unless the user explicitly waives verification.
 - Skip only if the user already ran verify in this session on the same staged set.
 
 ### 8. Create commits in order

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Maps platform-injected credentials onto SkyTest's env contract. Sourced by the runtime and
+# Maps platform-injected credentials onto GreenTest's env contract. Sourced by the runtime and
 # migration entrypoints; a no-op unless a platform prefix is configured.
 #
 # Some hosting platforms provision Postgres and object storage themselves and inject the connection
@@ -32,7 +32,7 @@ if [[ -n "${PLATFORM_CREDENTIAL_PREFIX:-}" ]]; then
             # while old and new containers overlap.
             __platform_separator='?'
             [[ "$__platform_pg_url" == *"?"* ]] && __platform_separator='&'
-            export DATABASE_URL="${__platform_pg_url}${__platform_separator}connection_limit=${SKYTEST_DB_CONNECTION_LIMIT:-2}&pool_timeout=${SKYTEST_DB_POOL_TIMEOUT:-20}"
+            export DATABASE_URL="${__platform_pg_url}${__platform_separator}connection_limit=${GREENTEST_DB_CONNECTION_LIMIT:-2}&pool_timeout=${GREENTEST_DB_POOL_TIMEOUT:-20}"
         fi
     fi
 

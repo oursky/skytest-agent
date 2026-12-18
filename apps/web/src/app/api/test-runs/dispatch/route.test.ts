@@ -151,7 +151,7 @@ describe('POST /api/test-runs/dispatch', () => {
             schemaVersion: 1,
             instanceId: 'inst_test_instance',
             instanceType: 'worktree',
-            instanceName: 'skytest-agent-worktree-a',
+            instanceName: 'greentest-agent-worktree-a',
             generatedAt: '2026-04-06T00:00:00.000Z',
         });
         mocks.loadRuntimeConfigForCwd.mockResolvedValue({
@@ -286,7 +286,7 @@ describe('POST /api/test-runs/dispatch', () => {
             },
         });
         expect(snapshot.runtimeConfigSource).toEqual({
-            path: '.skytest/skytest.yaml',
+            path: '.greentest/greentest.yaml',
             schemaVersion: 1,
         });
     });
@@ -375,7 +375,7 @@ describe('POST /api/test-runs/dispatch', () => {
     });
 
     it('queues runs when runtime config is missing', async () => {
-        mocks.loadRuntimeConfigForCwd.mockRejectedValueOnce(new Error('Missing runtime config: /repo/.skytest/skytest.yaml'));
+        mocks.loadRuntimeConfigForCwd.mockRejectedValueOnce(new Error('Missing runtime config: /repo/.greentest/greentest.yaml'));
 
         const request = new Request('http://localhost/api/test-runs/dispatch', {
             method: 'POST',
@@ -400,7 +400,7 @@ describe('POST /api/test-runs/dispatch', () => {
     });
 
     it('returns validation error when runtime config exists but is invalid', async () => {
-        mocks.loadRuntimeConfigForCwd.mockRejectedValueOnce(new Error('Invalid runtime config at /repo/.skytest/skytest.yaml: Required'));
+        mocks.loadRuntimeConfigForCwd.mockRejectedValueOnce(new Error('Invalid runtime config at /repo/.greentest/greentest.yaml: Required'));
 
         const request = new Request('http://localhost/api/test-runs/dispatch', {
             method: 'POST',
@@ -416,7 +416,7 @@ describe('POST /api/test-runs/dispatch', () => {
         expect(response.status).toBe(400);
         expect(mocks.testRunCreate).not.toHaveBeenCalled();
         expect(payload).toMatchObject({
-            error: 'Invalid runtime config at /repo/.skytest/skytest.yaml: Required',
+            error: 'Invalid runtime config at /repo/.greentest/greentest.yaml: Required',
             code: 'VALIDATION_ERROR',
         });
     });
@@ -424,7 +424,7 @@ describe('POST /api/test-runs/dispatch', () => {
     it('falls back to source-backed runtime config when cwd runtime config is missing', async () => {
         mocks.testCaseFindUnique.mockResolvedValue({
             id: 'tc-1',
-            source: '/tmp/sample-workspace/examples/self-host/.skytest/tests/scenario-a/CASE-A02.case.yaml',
+            source: '/tmp/sample-workspace/examples/self-host/.greentest/tests/scenario-a/CASE-A02.case.yaml',
             project: {
                 id: 'project-1',
                 teamId: 'team-1',
@@ -442,7 +442,7 @@ describe('POST /api/test-runs/dispatch', () => {
         });
 
         mocks.loadRuntimeConfigForCwd
-            .mockRejectedValueOnce(new Error('Missing runtime config: /tmp/sample-workspace/apps/web/.skytest/skytest.yaml'))
+            .mockRejectedValueOnce(new Error('Missing runtime config: /tmp/sample-workspace/apps/web/.greentest/greentest.yaml'))
             .mockResolvedValueOnce({
                 schemaVersion: 1,
                 runtime: {
@@ -492,7 +492,7 @@ describe('POST /api/test-runs/dispatch', () => {
             data: expect.objectContaining({
                 instanceId: 'inst_test_instance',
                 instanceType: 'worktree',
-                instanceName: 'skytest-agent-worktree-a',
+                instanceName: 'greentest-agent-worktree-a',
             }),
         });
         expect(mocks.ensureRuntimeInstanceIdentity).toHaveBeenCalledWith(process.cwd());

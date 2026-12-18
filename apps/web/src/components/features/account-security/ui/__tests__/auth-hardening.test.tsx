@@ -8,7 +8,7 @@ import {
 } from './harness/browser-harness';
 import type { HarnessCall, HarnessConfig } from './harness/harness-types';
 
-const TOTP_URI = 'otpauth://totp/SkyTest:ada%40example.com?secret=JBSWY3DPEHPK3PXP&issuer=SkyTest&period=30&digits=6';
+const TOTP_URI = 'otpauth://totp/GreenTest:ada%40example.com?secret=JBSWY3DPEHPK3PXP&issuer=GreenTest&period=30&digits=6';
 const TOTP_SECRET = 'JBSWY3DPEHPK3PXP';
 const PASSWORD = 'a-long-enough-password';
 
@@ -262,7 +262,7 @@ describe.skipIf(!browserAvailable)('auth hardening client flows', () => {
             },
         });
         await page.evaluate(() => {
-            window.sessionStorage.setItem('skytest.postLoginRedirect', '/projects');
+            window.sessionStorage.setItem('greentest.postLoginRedirect', '/projects');
         });
 
         await page.locator('input[type="email"]').fill('ada@example.com');
@@ -292,7 +292,7 @@ describe.skipIf(!browserAvailable)('auth hardening client flows', () => {
     it('keeps reporting the configured base URL when the sign-in origin is rejected', async () => {
         const page = await openHarness({
             target: 'sign-in',
-            identityBaseUrl: 'https://skytest.example',
+            identityBaseUrl: 'https://greentest.example',
             responses: {
                 'signIn.email': [{ error: { code: 'INVALID_ORIGIN', message: 'Invalid origin' } }],
             },
@@ -302,7 +302,7 @@ describe.skipIf(!browserAvailable)('auth hardening client flows', () => {
         await page.locator('input[type="password"]').fill(PASSWORD);
         await page.getByRole('button', { name: 'Sign in', exact: true }).click();
 
-        await waitForText(page, 'This address is not allowed to sign in. Open the app at https://skytest.example.');
+        await waitForText(page, 'This address is not allowed to sign in. Open the app at https://greentest.example.');
     });
 
     it('offers no sign-up when registration is closed', async () => {

@@ -25,7 +25,7 @@ export const ZH_HANT_RUNNERS_MESSAGES = {
   "team.runners.unpair.dialog.warning": "此操作會將該 Runner 與此團隊中斷連線。",
   "team.runners.unpair.dialog.target": "Runner：{label}",
   "team.runners.installation.title": "安裝或更新 CLI",
-  "team.runners.installation.subtitle": "在執行測試的機器上安裝 SkyTest CLI。",
+  "team.runners.installation.subtitle": "在執行測試的機器上安裝 GreenTest CLI。",
   "team.runners.installation.install": "安裝",
   "team.runners.installation.update": "更新至最新版本",
   "team.runners.troubleshooting.title": "CLI 參考",

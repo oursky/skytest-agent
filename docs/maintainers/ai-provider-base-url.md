@@ -24,10 +24,10 @@ point a run at the cloud metadata endpoint and have the control plane fetch it.
 A team whose provider sits on an internal gateway cannot use a private address, so the base URL
 save fails with `Private network addresses are not allowed`.
 
-`SKYTEST_ALLOWED_AI_BASE_URL_HOSTS` names the hosts an operator trusts:
+`GREENTEST_ALLOWED_AI_BASE_URL_HOSTS` names the hosts an operator trusts:
 
 ```
-SKYTEST_ALLOWED_AI_BASE_URL_HOSTS=192.168.0.160:30004
+GREENTEST_ALLOWED_AI_BASE_URL_HOSTS=192.168.0.160:30004
 ```
 
 | Entry form | Meaning |
@@ -60,7 +60,7 @@ every caller, including browser test targets, so prefer the allowlist.
 ## Verifying
 
 ```
-npm run --workspace @skytest/web test -- src/lib/security/__tests__/ai-base-url-policy.test.ts src/lib/security/__tests__/url-security-runtime.test.ts
+npm run --workspace @greentest/web test -- src/lib/security/__tests__/ai-base-url-policy.test.ts src/lib/security/__tests__/url-security-runtime.test.ts
 ```
 
 Restart the control plane after changing the allowlist: the config is read when the process starts.

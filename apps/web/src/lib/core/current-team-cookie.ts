@@ -1,6 +1,6 @@
 import type { NextResponse } from 'next/server';
 
-export const CURRENT_TEAM_COOKIE = 'skytest_current_team';
+export const CURRENT_TEAM_COOKIE = 'greentest_current_team';
 
 const isSecureCookie = process.env.NODE_ENV === 'production';
 

@@ -5,8 +5,8 @@ const { GET } = await import('@/app/.well-known/oauth-protected-resource/api/mcp
 const originalEnv = { ...process.env };
 
 beforeEach(() => {
-    process.env.SKYTEST_BASE_URL = 'https://issuer.test.example';
-    process.env.MCP_RESOURCE_URI = 'https://skytest.test.example/api/mcp';
+    process.env.GREENTEST_BASE_URL = 'https://issuer.test.example';
+    process.env.MCP_RESOURCE_URI = 'https://greentest.test.example/api/mcp';
 });
 
 afterEach(() => {
@@ -19,7 +19,7 @@ describe('protected resource metadata', () => {
 
         expect(response.status).toBe(200);
         expect(await response.json()).toEqual({
-            resource: 'https://skytest.test.example/api/mcp',
+            resource: 'https://greentest.test.example/api/mcp',
             authorization_servers: ['https://issuer.test.example'],
             scopes_supported: ['openid', 'offline_access', 'read:tools', 'write:tools', 'execute:tools'],
             bearer_methods_supported: ['header'],

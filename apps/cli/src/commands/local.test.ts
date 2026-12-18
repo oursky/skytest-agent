@@ -39,7 +39,7 @@ describe('runLocalCommandGroup', () => {
         expect(execFileMock).toHaveBeenNthCalledWith(
             2,
             'npm',
-            ['run', 'skytest', '--', 'init'],
+            ['run', 'greentest-runner', '--', 'init'],
             expect.any(Object),
             expect.any(Function),
         );
@@ -82,7 +82,7 @@ describe('runLocalCommandGroup', () => {
             ['make', ['services-up']],
             ['make', ['db-setup']],
             ['make', ['playwright-ensure']],
-            ['npm', ['run', 'skytest', '--', 'init']],
+            ['npm', ['run', 'greentest-runner', '--', 'init']],
         ]);
     });
 
@@ -93,7 +93,7 @@ describe('runLocalCommandGroup', () => {
                 if (script.includes('docker compose')) {
                     (callback as ExecFileCallback)(
                         null,
-                        'NAME IMAGE COMMAND SERVICE CREATED STATUS PORTS\nskytest-local-postgres postgres:16 postgres postgres 1m Up 1m 0.0.0.0:5432->5432/tcp\n',
+                        'NAME IMAGE COMMAND SERVICE CREATED STATUS PORTS\ngreentest-local-postgres postgres:16 postgres postgres 1m Up 1m 0.0.0.0:5432->5432/tcp\n',
                     );
                     return {} as never;
                 }
@@ -109,7 +109,7 @@ describe('runLocalCommandGroup', () => {
                 }
 
                 if (script.includes('browser:worker')) {
-                    (callback as ExecFileCallback)(null, '22334 npm run --workspace @skytest/web browser:worker\n');
+                    (callback as ExecFileCallback)(null, '22334 npm run --workspace @greentest/web browser:worker\n');
                     return {} as never;
                 }
             }
@@ -120,8 +120,8 @@ describe('runLocalCommandGroup', () => {
 
         await runLocalCommandGroup({ action: 'status' });
 
-        expect(logSpy).toHaveBeenCalledWith('Local SkyTest status');
-        expect(logSpy).toHaveBeenCalledWith('- Services: skytest-local-postgres');
+        expect(logSpy).toHaveBeenCalledWith('Local GreenTest status');
+        expect(logSpy).toHaveBeenCalledWith('- Services: greentest-local-postgres');
         expect(logSpy).toHaveBeenCalledWith('- App process: running');
         expect(logSpy).toHaveBeenCalledWith('- Maintenance worker: not running');
         expect(logSpy).toHaveBeenCalledWith('- Browser worker: running');

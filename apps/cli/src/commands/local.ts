@@ -74,10 +74,10 @@ function printCompletedStep(label: string): void {
 
 async function runSetupFlow(): Promise<void> {
     await runMakeTarget('bootstrap');
-    await runLocalCommand('npm', ['run', 'skytest', '--', 'init']);
+    await runLocalCommand('npm', ['run', 'greentest-runner', '--', 'init']);
 
     printCompletedStep('Bootstrap complete (dependencies, services, db, Playwright).');
-    printCompletedStep('SkyTest local workspace initialized (.skytest/skytest.yaml and instance lock).');
+    printCompletedStep('GreenTest local workspace initialized (.greentest/greentest.yaml and instance lock).');
 }
 
 async function runUpFlow(): Promise<void> {
@@ -113,12 +113,12 @@ async function waitForReady(timeoutMs: number): Promise<void> {
         await new Promise((resolve) => setTimeout(resolve, 1000));
     }
 
-    throw new Error(`Timed out waiting for local SkyTest readiness after ${timeoutMs}ms.`);
+    throw new Error(`Timed out waiting for local GreenTest readiness after ${timeoutMs}ms.`);
 }
 
 async function runUpDetachedFlow(timeoutMs: number): Promise<void> {
     const workspaceRoot = resolveWorkspaceRoot();
-    const localDir = path.join(workspaceRoot, '.skytest');
+    const localDir = path.join(workspaceRoot, '.greentest');
     const pidFile = path.join(localDir, 'local-up.pid');
     const logFile = path.join(localDir, 'local-up.log');
 
@@ -129,7 +129,7 @@ async function runUpDetachedFlow(timeoutMs: number): Promise<void> {
         if (existingPid && await processIsAlive(existingPid)) {
             printCompletedStep(`local up already running (pid ${existingPid}).`);
             await waitForReady(timeoutMs);
-            printCompletedStep('Local SkyTest is ready.');
+            printCompletedStep('Local GreenTest is ready.');
             return;
         }
     }
@@ -140,15 +140,15 @@ echo $!
 `);
     const pid = startResult.stdout.trim().split('\n').filter((line) => line.trim()).pop();
     if (!pid) {
-        throw new Error('Failed to start detached local SkyTest process.');
+        throw new Error('Failed to start detached local GreenTest process.');
     }
 
     await writeFile(pidFile, `${pid}\n`, 'utf8');
-    printCompletedStep(`Started detached local SkyTest (pid ${pid}).`);
+    printCompletedStep(`Started detached local GreenTest (pid ${pid}).`);
     printCompletedStep(`Logs: ${logFile}`);
 
     await waitForReady(timeoutMs);
-    printCompletedStep('Local SkyTest is ready.');
+    printCompletedStep('Local GreenTest is ready.');
 }
 
 async function runDownFlow(): Promise<void> {
@@ -164,13 +164,13 @@ async function runUpdateFlow(): Promise<void> {
     await runMakeTarget('services-up');
     await runMakeTarget('db-setup');
     await runMakeTarget('playwright-ensure');
-    await runLocalCommand('npm', ['run', 'skytest', '--', 'init']);
+    await runLocalCommand('npm', ['run', 'greentest-runner', '--', 'init']);
 
     printCompletedStep('Dependencies refreshed.');
     printCompletedStep('Services running.');
     printCompletedStep('Database client generated and migrations applied.');
     printCompletedStep('Playwright Chromium verified.');
-    printCompletedStep('SkyTest local workspace verified.');
+    printCompletedStep('GreenTest local workspace verified.');
 }
 
 async function runStatusFlow(): Promise<void> {
@@ -181,7 +181,7 @@ async function runStatusFlow(): Promise<void> {
     const maintenanceStatus = await tryRunShellStatusCommand('ps -Ao pid,args | grep "runner:maintenance" | grep -v grep || true');
     const workerStatus = await tryRunShellStatusCommand('ps -Ao pid,args | grep "browser:worker" | grep -v grep || true');
 
-    console.log('Local SkyTest status');
+    console.log('Local GreenTest status');
     if (!serviceStatus) {
         console.log('- Services: unavailable (docker compose check failed)');
     } else {

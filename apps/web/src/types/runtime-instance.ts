@@ -1,6 +1,6 @@
 export type RuntimeInstanceType = 'root' | 'worktree';
 
-export interface SkytestRuntimeInstanceIdentity {
+export interface GreenTestRuntimeInstanceIdentity {
     schemaVersion: 1;
     instanceId: string;
     instanceType: RuntimeInstanceType;

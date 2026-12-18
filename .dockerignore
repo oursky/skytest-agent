@@ -26,11 +26,11 @@ out
 **/uploads
 **/*.png
 !apps/web/public/**/*.png
-**/.skytest/instance.lock.yaml
-**/.skytest/local-up.pid
-**/.skytest/local-up.log
-**/.skytest/*.tmp
-.skytest-dev
+**/.greentest/instance.lock.yaml
+**/.greentest/local-up.pid
+**/.greentest/local-up.log
+**/.greentest/*.tmp
+.greentest-dev
 
 # Local data, environment, and OS files
 dev.db

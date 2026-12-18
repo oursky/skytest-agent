@@ -20,12 +20,12 @@ vi.mock('@/lib/security/crypto', () => ({
 const { runAuditTeamAiKeys } = await import('../audit-team-ai-keys');
 
 describe('audit-team-ai-keys', () => {
-    const originalEnv = process.env.SKYTEST_ALLOW_KEY_AUDIT;
+    const originalEnv = process.env.GREENTEST_ALLOW_KEY_AUDIT;
     let logSpy: ReturnType<typeof vi.spyOn>;
     let errorSpy: ReturnType<typeof vi.spyOn>;
 
     beforeEach(() => {
-        process.env.SKYTEST_ALLOW_KEY_AUDIT = '1';
+        process.env.GREENTEST_ALLOW_KEY_AUDIT = '1';
         mocks.findMany.mockReset();
         mocks.decrypt.mockReset();
         logSpy = vi.spyOn(console, 'log').mockImplementation(() => undefined);
@@ -34,9 +34,9 @@ describe('audit-team-ai-keys', () => {
 
     afterEach(() => {
         if (originalEnv === undefined) {
-            delete process.env.SKYTEST_ALLOW_KEY_AUDIT;
+            delete process.env.GREENTEST_ALLOW_KEY_AUDIT;
         } else {
-            process.env.SKYTEST_ALLOW_KEY_AUDIT = originalEnv;
+            process.env.GREENTEST_ALLOW_KEY_AUDIT = originalEnv;
         }
         logSpy.mockRestore();
         errorSpy.mockRestore();
@@ -126,10 +126,10 @@ describe('audit-team-ai-keys', () => {
     });
 
     it('refuses to run without the audit env gate', async () => {
-        delete process.env.SKYTEST_ALLOW_KEY_AUDIT;
+        delete process.env.GREENTEST_ALLOW_KEY_AUDIT;
 
         await expect(runAuditTeamAiKeys(['--format=summary'])).rejects.toThrow(
-            'SKYTEST_ALLOW_KEY_AUDIT=1 is required to run this audit.'
+            'GREENTEST_ALLOW_KEY_AUDIT=1 is required to run this audit.'
         );
     });
 });

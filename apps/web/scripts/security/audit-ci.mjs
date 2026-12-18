@@ -6,7 +6,7 @@ const ignoredAdvisoryUrls = new Set([
     // extract-zip symlink path traversal / arbitrary file write. No fixed release exists: the
     // latest published extract-zip (2.0.1) is itself in the vulnerable range, so no override or
     // floor can clear these. Reached only through @midscene/web -> puppeteer-core ->
-    // @puppeteer/browsers, which SkyTest never invokes (it drives Playwright, and the Playwright
+    // @puppeteer/browsers, which GreenTest never invokes (it drives Playwright, and the Playwright
     // browser download path does not use extract-zip). Re-check when extract-zip ships >2.0.1.
     'https://github.com/advisories/GHSA-jmr9-qjv8-65gv',
     'https://github.com/advisories/GHSA-7pqw-9j4j-h8q3',

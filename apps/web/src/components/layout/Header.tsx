@@ -155,7 +155,7 @@ export default function Header() {
                                 onClick={handleBrandClick}
                                 className="cursor-pointer text-xl font-bold text-blue-600 transition-colors hover:text-blue-700"
                             >
-                                SkyTest Agent
+                                GreenTest Agent
                             </button>
                         </div>
 

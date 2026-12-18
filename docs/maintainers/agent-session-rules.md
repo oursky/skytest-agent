@@ -24,7 +24,7 @@ When `npm run verify` fails, you MUST attribute the failure by the exact failing
 If you do not know which one failed, run:
 
 ```bash
-npm run --workspace @skytest/web verify:explain
+npm run --workspace @greentest/web verify:explain
 ```
 
 It re-runs verify and prints a `VERIFY_FAILURE` block naming the checker. You MUST NOT describe a failure as "pre-existing", "unrelated", or "React hooks lint" etc. based on guesses. Name the checker, quote the first error line, or say you don't know and investigate further.

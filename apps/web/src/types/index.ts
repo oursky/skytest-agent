@@ -36,4 +36,4 @@ export type {
     UploadArtifactRequest,
     UploadArtifactResponse,
     RegisterRunnerRequest,
-} from '@skytest/runner-protocol';
+} from '@greentest/runner-protocol';

@@ -1,6 +1,6 @@
 import { resolveOutputFormat } from './commands/output';
 
-export type SkytestCliCommand =
+export type GreenTestCliCommand =
     | { kind: 'help' }
     | { kind: 'version' }
     | { kind: 'init' }
@@ -68,7 +68,7 @@ function parsePairRunnerArguments(args: string[]): {
     autoStart: boolean;
 } {
     if (args.length === 0) {
-        throw new Error('Usage: skytest-runner pair runner <pairing-token>');
+        throw new Error('Usage: greentest-runner pair runner <pairing-token>');
     }
 
     const pairingToken = args[0];
@@ -113,7 +113,7 @@ function parsePairRunnerArguments(args: string[]): {
 function parseStartRunnerArguments(args: string[]): { runnerId: string; repairPairingToken?: string } {
     const runnerId = args[0];
     if (!runnerId || isHelpFlag(runnerId)) {
-        throw new Error('Usage: skytest-runner start runner <runner-id>');
+        throw new Error('Usage: greentest-runner start runner <runner-id>');
     }
 
     let repairPairingToken: string | undefined;
@@ -134,7 +134,7 @@ function parseStartRunnerArguments(args: string[]): { runnerId: string; repairPa
     return { runnerId, repairPairingToken };
 }
 
-export function parseSkytestCliCommand(args: string[]): SkytestCliCommand {
+export function parseGreenTestCliCommand(args: string[]): GreenTestCliCommand {
     if (args.length === 0 || isHelpFlag(args[0])) {
         return { kind: 'help' };
     }
@@ -153,7 +153,7 @@ export function parseSkytestCliCommand(args: string[]): SkytestCliCommand {
     if (args[0] === 'local') {
         const action = args[1];
         if (!action || isHelpFlag(action)) {
-            throw new Error('Usage: skytest-runner local <setup|up|down|status|update>');
+            throw new Error('Usage: greentest-runner local <setup|up|down|status|update>');
         }
 
         if (action !== 'setup' && action !== 'up' && action !== 'down' && action !== 'status' && action !== 'update') {
@@ -228,7 +228,7 @@ export function parseSkytestCliCommand(args: string[]): SkytestCliCommand {
 
     if (action === 'pair' && resource === 'runner') {
         if (remainingArgs.length === 0 || isHelpFlag(remainingArgs[0])) {
-            throw new Error('Usage: skytest-runner pair runner <pairing-token>');
+            throw new Error('Usage: greentest-runner pair runner <pairing-token>');
         }
         const parsed = parsePairRunnerArguments(remainingArgs);
         return { kind: 'pair-runner', ...parsed };
@@ -242,7 +242,7 @@ export function parseSkytestCliCommand(args: string[]): SkytestCliCommand {
     if (action === 'stop' && resource === 'runner') {
         const runnerId = remainingArgs[0];
         if (!runnerId || isHelpFlag(runnerId)) {
-            throw new Error('Usage: skytest-runner stop runner <runner-id>');
+            throw new Error('Usage: greentest-runner stop runner <runner-id>');
         }
         return { kind: 'stop-runner', runnerId };
     }
@@ -266,7 +266,7 @@ export function parseSkytestCliCommand(args: string[]): SkytestCliCommand {
     if (action === 'describe' && resource === 'runner') {
         const runnerId = remainingArgs[0];
         if (!runnerId || isHelpFlag(runnerId)) {
-            throw new Error('Usage: skytest-runner describe runner <runner-id>');
+            throw new Error('Usage: greentest-runner describe runner <runner-id>');
         }
         const { format, remainingArgs: extraArgs } = resolveOutputFormat(remainingArgs.slice(1));
         if (extraArgs.length > 0) {
@@ -283,7 +283,7 @@ export function parseSkytestCliCommand(args: string[]): SkytestCliCommand {
     if (action === 'unpair' && resource === 'runner') {
         const runnerId = remainingArgs[0];
         if (!runnerId || isHelpFlag(runnerId)) {
-            throw new Error('Usage: skytest-runner unpair runner <runner-id>');
+            throw new Error('Usage: greentest-runner unpair runner <runner-id>');
         }
         return { kind: 'unpair-runner', runnerId };
     }

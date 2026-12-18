@@ -4,7 +4,7 @@ import {
     createPairingTokenResponseSchema,
     RUNNER_MINIMUM_VERSION,
     RUNNER_PROTOCOL_CURRENT_VERSION,
-} from '@skytest/runner-protocol';
+} from '@greentest/runner-protocol';
 import { createPairingToken } from '@/lib/runners/credential-service';
 import { getRunnerTransportMetadata, evaluateRunnerCompatibility } from '@/lib/runners/protocol';
 import { getRateLimitKey, isRateLimited } from '@/lib/runners/rate-limit';

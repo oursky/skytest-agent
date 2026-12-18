@@ -1,4 +1,4 @@
-import type { RunnerCapability, RunnerKind } from '@skytest/runner-protocol';
+import type { RunnerCapability, RunnerKind } from '@greentest/runner-protocol';
 import { prisma } from '@/lib/core/prisma';
 import { generatePairingToken, generateRunnerToken, hashRunnerToken, isPairingTokenFormat } from '@/lib/runners/credentials';
 

@@ -6,7 +6,7 @@ export function isCatalogSourcePath(sourcePath: string | null | undefined): sour
     }
 
     const normalizedPath = path.normalize(sourcePath);
-    const marker = `${path.sep}.skytest${path.sep}`;
+    const marker = `${path.sep}.greentest${path.sep}`;
     return path.isAbsolute(normalizedPath) && normalizedPath.includes(marker);
 }
 
@@ -16,7 +16,7 @@ export function resolveRuntimeRootFromSourcePath(sourcePath: string | null | und
     }
 
     const normalizedPath = path.normalize(sourcePath);
-    const marker = `${path.sep}.skytest${path.sep}`;
+    const marker = `${path.sep}.greentest${path.sep}`;
     const markerIndex = normalizedPath.indexOf(marker);
     if (markerIndex < 0) {
         return null;

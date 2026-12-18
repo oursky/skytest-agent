@@ -56,7 +56,7 @@ async function handleMcpRequest(request: Request): Promise<Response> {
         const { principal, resource } = auth;
         const userId = await resolveMcpUserId(principal.subject);
         if (!userId) {
-            logger.warn('MCP request denied for unknown SkyTest user', { clientId: principal.clientId });
+            logger.warn('MCP request denied for unknown GreenTest user', { clientId: principal.clientId });
             return unknownUserResponse(resource.metadataUrl);
         }
         authResolvedAtMs = Date.now();
@@ -97,7 +97,7 @@ async function handleMcpRequest(request: Request): Promise<Response> {
                     scopes: [...principal.scopes],
                     expiresAt: principal.expiresAt,
                     resource: new URL(resource.resourceUri),
-                    extra: { skytestUserId: userId },
+                    extra: { greentestUserId: userId },
                 },
             });
         } finally {

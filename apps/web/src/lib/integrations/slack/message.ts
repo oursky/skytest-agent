@@ -57,9 +57,9 @@ export function formatSlackDateToken(date: Date | null): string {
 }
 
 export function resolveSlackAppBaseUrlFromEnv(): string | null {
-    const skytestBaseUrl = process.env.SKYTEST_BASE_URL?.trim();
-    if (skytestBaseUrl) {
-        return skytestBaseUrl;
+    const greentestBaseUrl = process.env.GREENTEST_BASE_URL?.trim();
+    if (greentestBaseUrl) {
+        return greentestBaseUrl;
     }
 
     return null;

@@ -30,7 +30,7 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
-const POST_LOGIN_REDIRECT_KEY = 'skytest.postLoginRedirect';
+const POST_LOGIN_REDIRECT_KEY = 'greentest.postLoginRedirect';
 
 function toAuthUser(sessionUser: {
     id: string;

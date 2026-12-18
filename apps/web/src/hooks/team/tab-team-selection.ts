@@ -1,4 +1,4 @@
-const TAB_CURRENT_TEAM_STORAGE_KEY = 'skytest:tab-current-team';
+const TAB_CURRENT_TEAM_STORAGE_KEY = 'greentest:tab-current-team';
 
 type StorageLike = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
 

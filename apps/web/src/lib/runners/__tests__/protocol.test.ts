@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { RUNNER_DEFAULT_TRANSPORT } from '@skytest/runner-protocol';
+import { RUNNER_DEFAULT_TRANSPORT } from '@greentest/runner-protocol';
 import { evaluateRunnerCompatibility, getRunnerTransportMetadata } from '@/lib/runners/protocol';
 
 describe('evaluateRunnerCompatibility', () => {

@@ -97,7 +97,7 @@ describe('/api/projects/[id]/slack/test', () => {
         expect(mocks.postMessage).toHaveBeenCalledWith({
             token: 'xoxb-token',
             channel: 'C123',
-            text: expect.stringContaining('*Test Run Link:* https://skytest.example.com/test-cases/case-test-001/history/run_test_message'),
+            text: expect.stringContaining('*Test Run Link:* https://greentest.example.com/test-cases/case-test-001/history/run_test_message'),
         });
     });
 

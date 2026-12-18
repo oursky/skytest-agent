@@ -1,6 +1,6 @@
 # Development Skills
 
-Skills for contributors working on the SkyTest Agent codebase.
+Skills for contributors working on the GreenTest Agent codebase.
 
 Current development practice for this repo:
 - optimize for the current control-plane + runner architecture

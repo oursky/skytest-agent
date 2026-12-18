@@ -88,8 +88,8 @@ describe('POST /api/projects/[id]/test-cases/sync', () => {
         mocks.existsSync.mockReturnValue(true);
         mocks.loadTestCatalog.mockResolvedValue({
             catalog: new Map([
-                ['CASE-A02', { id: 'CASE-A02', sourcePath: '/tmp/sample-workspace/.skytest/tests/scenario-a/CASE-A02.case.yaml', sourceHash: 'hash-a' }],
-                ['CASE-B01', { id: 'CASE-B01', sourcePath: '/tmp/sample-workspace/.skytest/tests/scenario-b/CASE-B01.case.yaml', sourceHash: 'hash-b' }],
+                ['CASE-A02', { id: 'CASE-A02', sourcePath: '/tmp/sample-workspace/.greentest/tests/scenario-a/CASE-A02.case.yaml', sourceHash: 'hash-a' }],
+                ['CASE-B01', { id: 'CASE-B01', sourcePath: '/tmp/sample-workspace/.greentest/tests/scenario-b/CASE-B01.case.yaml', sourceHash: 'hash-b' }],
             ]),
             errors: [],
         });
@@ -168,7 +168,7 @@ describe('POST /api/projects/[id]/test-cases/sync', () => {
         });
     });
 
-    it('rejects roots that do not contain a .skytest directory', async () => {
+    it('rejects roots that do not contain a .greentest directory', async () => {
         mocks.existsSync.mockReturnValueOnce(false);
         const request = new Request('http://localhost/api/projects/project-1/test-cases/sync', {
             method: 'POST',
@@ -184,7 +184,7 @@ describe('POST /api/projects/[id]/test-cases/sync', () => {
         expect(response.status).toBe(400);
         expect(payload).toMatchObject({
             code: 'VALIDATION_ERROR',
-            error: 'Catalog root must contain a .skytest directory',
+            error: 'Catalog root must contain a .greentest directory',
         });
     });
 });

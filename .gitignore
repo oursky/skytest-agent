@@ -72,14 +72,14 @@ Thumbs.db
 plans/
 
 # Local CLI runner state
-.skytest-dev/
+.greentest-dev/
 
-# Local SkyTest workspace state (runtime identity lock, detached "up" process state)
-**/.skytest/instance.lock.yaml
-**/.skytest/local-up.pid
-**/.skytest/local-up.log
+# Local GreenTest workspace state (runtime identity lock, detached "up" process state)
+**/.greentest/instance.lock.yaml
+**/.greentest/local-up.pid
+**/.greentest/local-up.log
 # Leftover atomic-write temp files from an interrupted identity-lock write
-**/.skytest/*.tmp
+**/.greentest/*.tmp
 # CocoIndex Code (ccc)
 /.cocoindex_code/
 

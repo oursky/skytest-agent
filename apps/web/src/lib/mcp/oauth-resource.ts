@@ -72,11 +72,11 @@ export function getMcpResourceConfig(): McpResourceConfig {
         throw new McpResourceConfigError('MCP_RESOURCE_URI is not configured');
     }
     if (!baseUrl) {
-        throw new McpResourceConfigError('SKYTEST_BASE_URL is not configured');
+        throw new McpResourceConfigError('GREENTEST_BASE_URL is not configured');
     }
 
     const resource = parseAbsoluteUri(mcpResourceUri, 'MCP_RESOURCE_URI');
-    const issuer = parseAbsoluteUri(baseUrl, 'SKYTEST_BASE_URL');
+    const issuer = parseAbsoluteUri(baseUrl, 'GREENTEST_BASE_URL');
 
     const resourceUri = canonicalizeResourceUri(resource.toString());
 

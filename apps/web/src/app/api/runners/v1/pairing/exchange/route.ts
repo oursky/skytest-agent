@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import {
     pairingExchangeRequestSchema,
     pairingExchangeResponseSchema,
-} from '@skytest/runner-protocol';
+} from '@greentest/runner-protocol';
 import { createLogger } from '@/lib/core/logger';
 import { exchangePairingToken } from '@/lib/runners/credential-service';
 import { evaluateRunnerCompatibility, getRunnerTransportMetadata } from '@/lib/runners/protocol';

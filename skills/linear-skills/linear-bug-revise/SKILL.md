@@ -161,7 +161,7 @@ before calling the update issue tool.
 **Assistant:**
 
 Found issue: [SKY-456] button broken
-Team: SkyTest
+Team: GreenTest
 Status: Triage
 Labels: bug/major
 

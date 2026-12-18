@@ -1,4 +1,4 @@
-import type { DeviceSyncItem } from '@skytest/runner-protocol';
+import type { DeviceSyncItem } from '@greentest/runner-protocol';
 import type { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/core/prisma';
 

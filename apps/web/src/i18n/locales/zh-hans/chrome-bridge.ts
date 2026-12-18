@@ -15,4 +15,4 @@ export const ZH_HANS_CHROME_BRIDGE_MESSAGES = {
   "chromeBridge.check.passed": "端点有响应，令牌也已通过验证。",
   "chromeBridge.check.failed": "检查未通过。",
   "chromeBridge.check.failedHint": "无令牌请求应返回 HTTP 401，带令牌请求应返回 200 或 502。带令牌仍返回 401，表示令牌与控制平面不符。网络错误表示这台机器无法连接到端点。",
-};
+} satisfies Messages;

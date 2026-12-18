@@ -1,7 +1,7 @@
 import {
     claimJobRequestSchema,
     claimJobResponseSchema,
-} from '@skytest/runner-protocol';
+} from '@greentest/runner-protocol';
 import { createLogger } from '@/lib/core/logger';
 import { parseBoundedIntEnv } from '@/lib/core/env';
 import { authenticateRunnerRequest } from '@/lib/runners/auth';

@@ -11,8 +11,8 @@ describe('buildMidsceneModelConfig', () => {
     });
 
     it('builds a model config map without mutating process.env', () => {
-        process.env.SKYTEST_MIDSCENE_MODEL_NAME = 'custom/default-model';
-        process.env.SKYTEST_MIDSCENE_PLANNING_MODEL_NAME = 'custom/planning-model';
+        process.env.GREENTEST_MIDSCENE_MODEL_NAME = 'custom/default-model';
+        process.env.GREENTEST_MIDSCENE_PLANNING_MODEL_NAME = 'custom/planning-model';
 
         const before = process.env.MIDSCENE_MODEL_API_KEY;
         const modelConfig = buildMidsceneModelConfig('test-api-key');

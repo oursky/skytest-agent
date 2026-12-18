@@ -9,7 +9,7 @@ import { MIN_PASSWORD_LENGTH } from '@/lib/auth/password-policy';
 import { useI18n } from '@/i18n';
 import { readAuthErrorCode } from '@/components/features/account-security/model/auth-error';
 
-const POST_LOGIN_REDIRECT_KEY = 'skytest.postLoginRedirect';
+const POST_LOGIN_REDIRECT_KEY = 'greentest.postLoginRedirect';
 const VERIFICATION_CALLBACK_URL = '/sign-in';
 
 type Mode = 'signIn' | 'signUp';
@@ -155,7 +155,7 @@ export default function SignInPage() {
                     return;
                 }
                 if (code === 'INVALID_ORIGIN' || code === 'MISSING_OR_NULL_ORIGIN') {
-                    // Signing in from a host other than SKYTEST_BASE_URL is rejected by the trusted
+                    // Signing in from a host other than GREENTEST_BASE_URL is rejected by the trusted
                     // origin check, which would otherwise read as a wrong password.
                     setError(t('auth.signIn.originMismatch', { baseUrl: identityConfig.baseUrl }));
                     return;

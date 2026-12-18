@@ -151,13 +151,13 @@ export class ChromeBridgeBrowserBackend implements BrowserBackend {
 export function createChromeBridgeBackend(params: { log: BrowserBackendLogger }): BrowserBackend {
     if (!config.test.chromeBridge.enabled) {
         throw new ConfigurationError(
-            'The Chrome Bridge backend is disabled. Set SKYTEST_CHROME_BRIDGE_ENABLED=true to enable it.',
+            'The Chrome Bridge backend is disabled. Set GREENTEST_CHROME_BRIDGE_ENABLED=true to enable it.',
             'browser-backend'
         );
     }
     if (!config.test.chromeBridge.pairingToken) {
         throw new ConfigurationError(
-            'The Chrome Bridge pairing token is not configured. Set SKYTEST_CHROME_BRIDGE_PAIRING_TOKEN.',
+            'The Chrome Bridge pairing token is not configured. Set GREENTEST_CHROME_BRIDGE_PAIRING_TOKEN.',
             'browser-backend'
         );
     }

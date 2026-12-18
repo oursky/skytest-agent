@@ -65,7 +65,7 @@ distinct reason string, so the reason alone tells you which branch fired.
 - Canonical reasons: `CANCELLATION_REASON` in `apps/web/src/lib/runtime/cancellation-reasons.ts`
   (`USER_SINGLE`, `USER_GROUP`, `MCP`, `MCP_FOR_UPDATE`, `LOGIN_FLOW_FAILED`, `EARLIER_CASE_FAILED`).
 - The run's `error` holds the reason string; `cancellationReasonCodeFor(status, error)` maps it
-  back to the machine-readable code. Read it via `mcp__skytest__get_run_session` /
+  back to the machine-readable code. Read it via `mcp__greentest__get_run_session` /
   `get_test_run`, the diagnostics endpoint, or a direct `TestRun` lookup.
 
 Playbook for any "wrong terminal state" bug:

@@ -45,7 +45,7 @@ Use the review type to pick targeted entry points — don't scan the whole repo:
 
 **Pass 2 — Code quality**: Evaluate maintainability, correctness, tests, and error handling.
 
-**SkyTest Agent quick checks** (apply in pass 2 when the change touches these areas):
+**GreenTest Agent quick checks** (apply in pass 2 when the change touches these areas):
 
 - New/changed API route: `verifyAuth` at route start, ownership/access guard (`team-route-access` / `project-route-access` / `test-case-route-access`), input validated, no sensitive fields in responses
 - User-facing text: i18n keys present in all three locale modules (`en.ts`, `zh-hant.ts`, `zh-hans.ts`) under `apps/web/src/i18n/locales/`

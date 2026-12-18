@@ -1,6 +1,6 @@
 <div align="center">
 
-# SkyTest Agent
+# GreenTest Agent
 
 **The open-source, self-hosted alternative to fragile E2E test suites.**
 
@@ -15,9 +15,9 @@ Write tests in plain language. Get screenshot evidence for every run.
 
 </div>
 
-## What is SkyTest Agent?
+## What is GreenTest Agent?
 
-Cypress and Playwright make you code against DOM selectors that break when the UI changes. SkyTest Agent works differently: describe what a user would do in plain language, and a browser agent runs those steps, capturing screenshots as evidence.
+Cypress and Playwright make you code against DOM selectors that break when the UI changes. GreenTest Agent works differently: describe what a user would do in plain language, and a browser agent runs those steps, capturing screenshots as evidence.
 
 It is self-hosted, open source, and uses your own API key.
 
@@ -59,16 +59,16 @@ Enter your OpenRouter API key in settings and start testing!
 
 ## Hosted Version
 
-Don't want to self-host? We're building a managed version of SkyTest.
+Don't want to self-host? We're building a managed version of GreenTest.
 
 <a href="https://skytest.ai/#waitlist"><img src="https://img.shields.io/badge/Join_the_Waitlist-orange?style=for-the-badge" alt="Join Waitlist"></a>
 
 ## Advanced Setup
 
-- **Environment Variables**: See `.env.example` for the required PostgreSQL, S3-compatible storage, `SKYTEST_BASE_URL`, `BETTER_AUTH_SECRET`, and encryption settings. Configure an OpenRouter or OpenAI-compatible provider for each team in the app's AI settings.
+- **Environment Variables**: See `.env.example` for the required PostgreSQL, S3-compatible storage, `GREENTEST_BASE_URL`, `BETTER_AUTH_SECRET`, and encryption settings. Configure an OpenRouter or OpenAI-compatible provider for each team in the app's AI settings.
 - **Local Development**: `make bootstrap` installs dependencies and browser tooling, starts PostgreSQL and MinIO, and applies migrations. `make dev` starts the control plane with its maintenance, scheduler, and browser workers. Authentication runs inside the web process, so there is no identity service to start; the first sign-in creates the account and the welcome page creates the first team. See `infra/README.md` for the local service topology.
-- **Android Testing**: Install `skytest-runner` on a macOS host, then pair and manage the runner from **Team Settings → Runners**. See `apps/macos-runner/README.md` for CLI usage and `docs/maintainers/android-runtime-maintenance.md` for the runtime model.
-- **macOS CLI (Homebrew)**: `brew tap oursky/skytest && brew install skytest-runner`
+- **Android Testing**: Install `greentest-runner` on a macOS host, then pair and manage the runner from **Team Settings → Runners**. See `apps/macos-runner/README.md` for CLI usage and `docs/maintainers/android-runtime-maintenance.md` for the runtime model.
+- **macOS CLI (Homebrew)**: `brew tap oursky/skytest && brew install greentest-runner`
 
 ### Quick Troubleshooting
 

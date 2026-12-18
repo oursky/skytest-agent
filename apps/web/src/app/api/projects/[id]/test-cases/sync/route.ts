@@ -124,12 +124,12 @@ export async function POST(
             });
         }
 
-        const skytestDir = path.join(catalogRoot, '.skytest');
-        if (!existsSync(skytestDir)) {
+        const greentestDir = path.join(catalogRoot, '.greentest');
+        if (!existsSync(greentestDir)) {
             return apiError({
                 status: 400,
                 code: 'VALIDATION_ERROR',
-                error: 'Catalog root must contain a .skytest directory',
+                error: 'Catalog root must contain a .greentest directory',
             });
         }
 

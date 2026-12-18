@@ -1,13 +1,13 @@
 import { rm } from 'node:fs/promises';
 import path from 'node:path';
-import { RUNNER_MINIMUM_VERSION, resolveHostFingerprint } from '@skytest/runner-protocol';
+import { RUNNER_MINIMUM_VERSION, resolveHostFingerprint } from '@greentest/runner-protocol';
 import type { LocalRunnerCredential, LocalRunnerMetadata } from '../state/types';
 import { resolveRunnerPaths, saveRunnerCredential, saveRunnerMetadata } from '../state/store';
 import { ControlPlaneHttpError, exchangePairingToken, verifyRunnerCredential } from './control-plane';
 
 const DEFAULT_RUNNER_VERSION = process.env.RUNNER_VERSION ?? RUNNER_MINIMUM_VERSION;
 const RUNNER_CREDENTIAL_REVOKED_FILE = 'credential-revoked.json';
-const START_REPAIR_PAIRING_TOKEN_ENV = 'SKYTEST_REPAIR_PAIRING_TOKEN';
+const START_REPAIR_PAIRING_TOKEN_ENV = 'GREENTEST_REPAIR_PAIRING_TOKEN';
 
 function resolveRepairPairingToken(overrideToken?: string): string | null {
     const override = overrideToken?.trim();

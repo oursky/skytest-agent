@@ -71,8 +71,8 @@ export function insufficientScopeResponse(
 }
 
 export function unknownUserResponse(metadataUrl: string): Response {
-    const description = 'This account is authenticated but has no SkyTest user. '
-        + 'Sign in to the SkyTest website once to finish account setup, then reconnect.';
+    const description = 'This account is authenticated but has no GreenTest user. '
+        + 'Sign in to the GreenTest website once to finish account setup, then reconnect.';
 
     return jsonResponse(403, {
         error: 'access_denied',

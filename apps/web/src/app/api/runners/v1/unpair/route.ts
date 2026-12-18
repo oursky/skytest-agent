@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import {
     unpairRunnerRequestSchema,
     unpairRunnerResponseSchema,
-} from '@skytest/runner-protocol';
+} from '@greentest/runner-protocol';
 import { prisma } from '@/lib/core/prisma';
 import { createLogger } from '@/lib/core/logger';
 import { invalidateTeamAvailabilityCache } from '@/lib/runners/availability-service';

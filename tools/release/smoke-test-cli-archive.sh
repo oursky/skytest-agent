@@ -14,7 +14,7 @@ if [[ ! -f "${ARCHIVE_PATH}" ]]; then
   exit 1
 fi
 
-TMP_DIR="$(mktemp -d /tmp/skytest-runner-cli-smoke.XXXXXX)"
+TMP_DIR="$(mktemp -d /tmp/greentest-runner-cli-smoke.XXXXXX)"
 trap 'rm -rf "${TMP_DIR}"' EXIT
 
 tar -xzf "${ARCHIVE_PATH}" -C "${TMP_DIR}"
@@ -45,8 +45,8 @@ RUNNER_TOKEN=dummy \
 RUNNER_DISPLAY_ID=smokeid \
 RUNNER_LABEL=smoke \
 RUNNER_HOST_FINGERPRINT=smoke \
-SKYTEST_RUNNER_STATE_DIR="${TMP_DIR}/state" \
-SKYTEST_RUNNER_QUIET=1 \
+GREENTEST_RUNNER_STATE_DIR="${TMP_DIR}/state" \
+GREENTEST_RUNNER_QUIET=1 \
 node "${BUNDLED_RUNNER_PATH}" >"${OUTPUT_PATH}" 2>&1
 RUN_STATUS=$?
 set -e

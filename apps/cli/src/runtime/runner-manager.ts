@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import { RUNNER_MINIMUM_VERSION, resolveHostFingerprint } from '@skytest/runner-protocol';
+import { RUNNER_MINIMUM_VERSION, resolveHostFingerprint } from '@greentest/runner-protocol';
 import type { LocalRunnerCredential, LocalRunnerDescriptor, LocalRunnerMetadata } from '../state/types';
 import {
     clearRunnerPid,
@@ -106,7 +106,7 @@ async function resolveLocalRunnerId(runnerIdentifier: string): Promise<string> {
     }
 
     if (prefixMatches.length > 1) {
-        throw new Error(`Runner identifier '${runnerIdentifier}' is ambiguous. Use \`skytest-runner get runners\` and provide a more specific ID.`);
+        throw new Error(`Runner identifier '${runnerIdentifier}' is ambiguous. Use \`greentest-runner get runners\` and provide a more specific ID.`);
     }
 
     throw new Error(`Runner '${runnerIdentifier}' is not paired.`);
@@ -262,7 +262,7 @@ export async function startRunner(
     });
     if (!reconciled) {
         throw new Error(
-            `Runner '${runnerIdentifier}' is no longer paired on server. Local CLI state was removed. Run \`skytest-runner pair runner "<pairing-token>" --url "${metadata.controlPlaneBaseUrl}"\` to pair again.`
+            `Runner '${runnerIdentifier}' is no longer paired on server. Local CLI state was removed. Run \`greentest-runner pair runner "<pairing-token>" --url "${metadata.controlPlaneBaseUrl}"\` to pair again.`
         );
     }
     if (reconciled.credential.runnerToken !== credential.runnerToken) {
@@ -495,7 +495,7 @@ export async function unpairRunner(runnerIdentifier: string): Promise<{ localRun
 
 export async function resetAllRunners(force: boolean): Promise<{ removedRunners: number }> {
     if (!force) {
-        throw new Error('Reset is destructive. Re-run with `skytest-runner reset --force`.');
+        throw new Error('Reset is destructive. Re-run with `greentest-runner reset --force`.');
     }
 
     const localRunnerIds = await listLocalRunnerIds();

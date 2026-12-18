@@ -21,7 +21,7 @@ const baseUrl = getBaseUrlOrDefault();
 const MCP_RESOURCE_SCOPES: string[] = [...MCP_SUPPORTED_SCOPES];
 
 /**
- * SkyTest stores users in its own `User` table, which predates Better Auth and carries the
+ * GreenTest stores users in its own `User` table, which predates Better Auth and carries the
  * project, run and usage relations. Mapping the library's `user` model onto it keeps every
  * existing relation on `User.id` instead of introducing a second identity table.
  */
@@ -38,7 +38,7 @@ const USER_MODEL_MAPPING = {
 } as const;
 
 export const auth = betterAuth({
-    appName: 'SkyTest',
+    appName: 'GreenTest',
     baseURL: baseUrl,
     basePath: '/api/auth',
     trustedOrigins: getTrustedOrigins(),
@@ -68,7 +68,7 @@ export const auth = betterAuth({
     user: USER_MODEL_MAPPING,
     plugins: [
         // Pin iss/aud explicitly. The plugin otherwise derives both from the base URL origin,
-        // which would silently diverge from SKYTEST_BASE_URL behind a path prefix.
+        // which would silently diverge from GREENTEST_BASE_URL behind a path prefix.
         jwt({
             jwt: {
                 issuer: baseUrl,
@@ -76,7 +76,7 @@ export const auth = betterAuth({
             },
         }),
         twoFactor({
-            issuer: 'SkyTest',
+            issuer: 'GreenTest',
             skipVerificationOnEnable: false,
         }),
         oauthProvider({
@@ -88,7 +88,7 @@ export const auth = betterAuth({
             resources: [
                 {
                     identifier: identity.mcpResourceUri,
-                    name: 'SkyTest MCP',
+                    name: 'GreenTest MCP',
                     allowedScopes: MCP_RESOURCE_SCOPES,
                 },
             ],
@@ -96,4 +96,4 @@ export const auth = betterAuth({
     ],
 });
 
-export type SkyTestAuth = typeof auth;
+export type GreenTestAuth = typeof auth;

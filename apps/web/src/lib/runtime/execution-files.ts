@@ -25,7 +25,7 @@ export async function prepareExecutionFiles(
         };
     }
 
-    const tempRoot = await createTempDirectory(`skytest-run-${runId}-`);
+    const tempRoot = await createTempDirectory(`greentest-run-${runId}-`);
     const testCaseDir = path.join(tempRoot, 'test-case-files');
     const configDir = path.join(tempRoot, 'config-files');
     const stepFilesById: Record<string, string> = {};

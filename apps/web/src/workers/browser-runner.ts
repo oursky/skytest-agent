@@ -22,7 +22,7 @@ registerRunSessionRollupSubscriber();
 
 async function main() {
     if (!appConfig.browserWorker.enabled) {
-        logger.error('Browser runner worker requires SKYTEST_BROWSER_WORKER=true');
+        logger.error('Browser runner worker requires GREENTEST_BROWSER_WORKER=true');
         process.exitCode = 1;
         return;
     }

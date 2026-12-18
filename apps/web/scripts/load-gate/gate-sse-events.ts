@@ -153,7 +153,7 @@ function buildConfig(): GateConfig {
             min: 100,
             max: 5_000,
         }),
-        reportFilePath: process.env.LOAD_GATE_SSE_REPORT_FILE ?? '/tmp/skytest-sse-gate.json',
+        reportFilePath: process.env.LOAD_GATE_SSE_REPORT_FILE ?? '/tmp/greentest-sse-gate.json',
         dryRun: process.env.LOAD_GATE_SSE_DRY_RUN === '1' || process.env.LOAD_GATE_SSE_DRY_RUN === 'true',
         seedMode: process.env.LOAD_GATE_SSE_SEED_MODE === '1' || process.env.LOAD_GATE_SSE_SEED_MODE === 'true',
         seedPrefix: process.env.LOAD_GATE_SSE_SEED_PREFIX?.trim() || `load-gate-sse-${Date.now()}`,

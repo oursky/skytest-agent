@@ -6,21 +6,21 @@ import { promisify } from 'node:util';
 
 const execFileAsync = promisify(execFile);
 
-const KEYCHAIN_SERVICE = 'skytest-agent-runner';
+const KEYCHAIN_SERVICE = 'greentest-agent-runner';
 
 function resolveRunnerStateRoot(): string {
-    const configuredStateRoot = process.env.SKYTEST_RUNNER_STATE_DIR?.trim();
+    const configuredStateRoot = process.env.GREENTEST_RUNNER_STATE_DIR?.trim();
     if (configuredStateRoot && configuredStateRoot.length > 0) {
         return configuredStateRoot;
     }
-    return path.join(os.homedir(), '.skytest-agent');
+    return path.join(os.homedir(), '.greentest-agent');
 }
 
 function shouldUseKeychainStorage(): boolean {
     if (process.platform !== 'darwin') {
         return false;
     }
-    if (process.env.SKYTEST_RUNNER_DISABLE_KEYCHAIN === '1') {
+    if (process.env.GREENTEST_RUNNER_DISABLE_KEYCHAIN === '1') {
         return false;
     }
     return true;

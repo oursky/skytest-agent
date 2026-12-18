@@ -15,7 +15,7 @@ function extraWith(authInfo: unknown): McpHandlerExtra {
 const fullyScoped = {
     clientId: 'dcrc_client',
     scopes: [MCP_SCOPES.read, MCP_SCOPES.write, MCP_SCOPES.execute],
-    extra: { skytestUserId: 'user-1' },
+    extra: { greentestUserId: 'user-1' },
 };
 
 describe('getUserId', () => {
@@ -34,8 +34,8 @@ describe('getUserId', () => {
     });
 
     it('ignores a non-string user id', () => {
-        expect(getUserId(extraWith({ extra: { skytestUserId: 42 } }))).toBeNull();
-        expect(getUserId(extraWith({ extra: { skytestUserId: '' } }))).toBeNull();
+        expect(getUserId(extraWith({ extra: { greentestUserId: 42 } }))).toBeNull();
+        expect(getUserId(extraWith({ extra: { greentestUserId: '' } }))).toBeNull();
     });
 });
 

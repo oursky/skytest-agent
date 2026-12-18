@@ -267,7 +267,7 @@ export default function ResultViewer({ result, meta }: ResultViewerProps) {
         const isLive = result.status != null && !isRunTerminalStatus(result.status);
 
         const lines: string[] = [];
-        lines.push(`# SkyTest Agent Run Report`);
+        lines.push(`# GreenTest Agent Run Report`);
         lines.push(`Generated: ${new Date().toISOString()}`);
         if (typeof window !== 'undefined') {
             lines.push(`Location: ${window.location.href}`);

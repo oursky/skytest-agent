@@ -15,4 +15,4 @@ export const EN_CHROME_BRIDGE_MESSAGES = {
   "chromeBridge.check.passed": "The endpoint answered and the token was accepted.",
   "chromeBridge.check.failed": "The check did not pass.",
   "chromeBridge.check.failedHint": "A tokenless request must answer HTTP 401 and a token request must answer 200 or 502. A 401 with the token means the token does not match the control plane. A network error means this machine cannot reach the endpoint.",
-};
+} satisfies Messages;

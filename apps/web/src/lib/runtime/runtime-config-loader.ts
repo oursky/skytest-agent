@@ -2,9 +2,9 @@ import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { load as parseYaml } from 'js-yaml';
 import { z } from 'zod';
-import type { SkytestRuntimeConfigFile } from '@/types';
+import type { GreenTestRuntimeConfigFile } from '@/types';
 
-const skytestRuntimeConfigSchema = z.object({
+const greentestRuntimeConfigSchema = z.object({
     schemaVersion: z.literal(1),
     runtime: z.object({
         baseUrl: z.url(),
@@ -25,14 +25,14 @@ const skytestRuntimeConfigSchema = z.object({
     }).optional(),
 });
 
-export async function loadRuntimeConfigForCwd(cwd: string): Promise<SkytestRuntimeConfigFile> {
-    const configPath = path.join(cwd, '.skytest', 'skytest.yaml');
+export async function loadRuntimeConfigForCwd(cwd: string): Promise<GreenTestRuntimeConfigFile> {
+    const configPath = path.join(cwd, '.greentest', 'greentest.yaml');
     const raw = await readFile(configPath, 'utf8').catch(() => {
         throw new Error(`Missing runtime config: ${configPath}`);
     });
 
     const parsedYaml = parseYaml(raw);
-    const parsedConfig = skytestRuntimeConfigSchema.safeParse(parsedYaml);
+    const parsedConfig = greentestRuntimeConfigSchema.safeParse(parsedYaml);
     if (!parsedConfig.success) {
         throw new Error(`Invalid runtime config at ${configPath}: ${parsedConfig.error.issues[0]?.message ?? 'unknown error'}`);
     }

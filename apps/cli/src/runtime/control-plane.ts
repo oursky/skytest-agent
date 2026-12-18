@@ -12,7 +12,7 @@ import {
     type PairingExchangeResponse,
     type UnpairRunnerResponse,
     type VerifyRunnerCredentialResponse,
-} from '@skytest/runner-protocol';
+} from '@greentest/runner-protocol';
 
 interface ExchangePairingTokenOptions {
     pairingToken: string;

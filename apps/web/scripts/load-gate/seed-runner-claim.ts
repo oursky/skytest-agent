@@ -3,7 +3,7 @@ import path from 'node:path';
 import {
     RUNNER_MINIMUM_VERSION,
     RUNNER_PROTOCOL_CURRENT_VERSION,
-} from '@skytest/runner-protocol';
+} from '@greentest/runner-protocol';
 import { prisma } from '../../src/lib/core/prisma';
 import { generateRunnerToken } from '../../src/lib/runners/credentials';
 
@@ -26,7 +26,7 @@ async function ensureParentDirectory(filePath: string): Promise<void> {
 
 async function main() {
     const runSeed = `load-gate-${Date.now()}`;
-    const envFilePath = process.env.LOAD_GATE_ENV_FILE ?? '/tmp/skytest-load-gate.env';
+    const envFilePath = process.env.LOAD_GATE_ENV_FILE ?? '/tmp/greentest-load-gate.env';
     const runCount = parseBoundedIntEnv({
         name: 'LOAD_GATE_RUN_COUNT',
         fallback: 1200,

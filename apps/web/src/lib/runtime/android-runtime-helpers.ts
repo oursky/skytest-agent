@@ -153,7 +153,7 @@ export async function recoverAndroidDeviceConnection(
         }
 
         try {
-            await device.shell('echo skytest-adb-check');
+            await device.shell('echo greentest-adb-check');
             log(`[${targetLabel}] Device connection recovered.`, 'info', targetId);
             return true;
         } catch (error) {

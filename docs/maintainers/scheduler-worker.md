@@ -7,9 +7,9 @@ The scheduler polls persisted project schedules and enqueues runs through the sa
 - host: the runner maintenance worker (`npm run runner:maintenance`), whether it runs as its own
   container or as the `maintenance` role of the combined runtime entrypoint
   (`apps/web/scripts/runtime/`)
-- enable flag: `SKYTEST_SCHEDULER=true` on the maintenance process
+- enable flag: `GREENTEST_SCHEDULER=true` on the maintenance process
 - cadence: one tick per maintenance cycle (`RUNNER_LEASE_REAPER_INTERVAL_MS`, default `60000`)
-- per-tick cap: `SKYTEST_SCHEDULER_MAX_DUE_PER_TICK` default `50`
+- per-tick cap: `GREENTEST_SCHEDULER_MAX_DUE_PER_TICK` default `50`
 - domain logic: `src/lib/scheduler/scheduler-tick.ts` (`runSchedulerTick`)
 
 The tick runs in its own error boundary (`runSchedulerTickSafely`): a scheduler failure is logged and never aborts the maintenance cycle (lease reaping, retention, queue sanitation), and a maintenance failure never blocks scheduling.

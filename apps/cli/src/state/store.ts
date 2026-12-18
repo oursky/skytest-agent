@@ -3,8 +3,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { LocalRunnerCredential, LocalRunnerMetadata, LocalRunnerPaths } from './types';
 
-const STATE_DIR_ENV = 'SKYTEST_STATE_DIR';
-const DEFAULT_STATE_DIRNAME = '.skytest-dev';
+const STATE_DIR_ENV = 'GREENTEST_STATE_DIR';
+const DEFAULT_STATE_DIRNAME = '.greentest-dev';
 const RUNNERS_DIRNAME = 'runners';
 const RUNNER_METADATA_FILE = 'runner.json';
 const RUNNER_CREDENTIAL_FILE = 'credential.json';

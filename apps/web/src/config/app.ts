@@ -144,19 +144,19 @@ const runnerArtifactRetentionBatchSize = parseBoundedIntEnv({
     max: 2_000,
 });
 const databaseBackupIntervalHours = parseBoundedIntEnv({
-    name: 'SKYTEST_DB_BACKUP_INTERVAL_HOURS',
+    name: 'GREENTEST_DB_BACKUP_INTERVAL_HOURS',
     fallback: 24,
     min: 1,
     max: 24 * 30,
 });
 const databaseBackupRetentionDays = parseBoundedIntEnv({
-    name: 'SKYTEST_DB_BACKUP_RETENTION_DAYS',
+    name: 'GREENTEST_DB_BACKUP_RETENTION_DAYS',
     fallback: 30,
     min: 1,
     max: 3_650,
 });
 const databaseBackupMaxBytes = parseBoundedIntEnv({
-    name: 'SKYTEST_DB_BACKUP_MAX_BYTES',
+    name: 'GREENTEST_DB_BACKUP_MAX_BYTES',
     fallback: 512 * 1024 * 1024,
     min: 1024 * 1024,
     max: 8 * 1024 * 1024 * 1024,
@@ -173,32 +173,32 @@ const playwrightCodeExpectTimeoutMs = parseBoundedIntEnv({
     min: 1_000,
     max: 120_000,
 });
-const browserWorkerEnabled = process.env.SKYTEST_BROWSER_WORKER === 'true';
-const schedulerWorkerEnabled = process.env.SKYTEST_SCHEDULER === 'true';
-const databaseBackupEnabled = parseBooleanEnv('SKYTEST_DB_BACKUP_ENABLED', false);
-const midsceneGenerateReport = process.env.SKYTEST_MIDSCENE_GENERATE_REPORT === 'true';
-const midsceneAutoPrintReportMsg = process.env.SKYTEST_MIDSCENE_AUTO_PRINT_REPORT_MSG === 'true';
+const browserWorkerEnabled = process.env.GREENTEST_BROWSER_WORKER === 'true';
+const schedulerWorkerEnabled = process.env.GREENTEST_SCHEDULER === 'true';
+const databaseBackupEnabled = parseBooleanEnv('GREENTEST_DB_BACKUP_ENABLED', false);
+const midsceneGenerateReport = process.env.GREENTEST_MIDSCENE_GENERATE_REPORT === 'true';
+const midsceneAutoPrintReportMsg = process.env.GREENTEST_MIDSCENE_AUTO_PRINT_REPORT_MSG === 'true';
 const s3ForcePathStyle = parseBooleanEnv('S3_FORCE_PATH_STYLE', false);
 const allowLocalhostTestTargets = parseBooleanEnv('ALLOW_LOCALHOST_TEST_TARGETS', false);
-const allowedAiBaseUrlHosts = (process.env.SKYTEST_ALLOWED_AI_BASE_URL_HOSTS ?? '')
+const allowedAiBaseUrlHosts = (process.env.GREENTEST_ALLOWED_AI_BASE_URL_HOSTS ?? '')
     .split(',')
     .map((entry) => entry.trim())
     .filter((entry) => entry.length > 0);
 export const config = {
     app: {
-        name: 'SkyTest Agent',
+        name: 'GreenTest Agent',
         locale: 'en-GB',
     },
 
     mail: {
-        host: process.env.SKYTEST_MAIL_HOST ?? '127.0.0.1',
-        port: parseBoundedIntEnv({ name: 'SKYTEST_MAIL_PORT', fallback: 25, min: 1, max: 65_535 }),
-        secure: process.env.SKYTEST_MAIL_SECURE === 'true',
+        host: process.env.GREENTEST_MAIL_HOST ?? '127.0.0.1',
+        port: parseBoundedIntEnv({ name: 'GREENTEST_MAIL_PORT', fallback: 25, min: 1, max: 65_535 }),
+        secure: process.env.GREENTEST_MAIL_SECURE === 'true',
         // 'auto' upgrades when the server offers STARTTLS, 'always' refuses plaintext, 'never' disables.
-        starttls: process.env.SKYTEST_MAIL_STARTTLS ?? 'auto',
-        user: process.env.SKYTEST_MAIL_USER ?? '',
-        password: process.env.SKYTEST_MAIL_PASSWORD ?? '',
-        from: process.env.SKYTEST_MAIL_FROM ?? '',
+        starttls: process.env.GREENTEST_MAIL_STARTTLS ?? 'auto',
+        user: process.env.GREENTEST_MAIL_USER ?? '',
+        password: process.env.GREENTEST_MAIL_PASSWORD ?? '',
+        from: process.env.GREENTEST_MAIL_FROM ?? '',
     },
 
     logging: {
@@ -266,7 +266,7 @@ export const config = {
     scheduler: {
         enabled: schedulerWorkerEnabled,
         maxDuePerTick: parseBoundedIntEnv({
-            name: 'SKYTEST_SCHEDULER_MAX_DUE_PER_TICK',
+            name: 'GREENTEST_SCHEDULER_MAX_DUE_PER_TICK',
             fallback: 50,
             min: 1,
             max: 1_000,

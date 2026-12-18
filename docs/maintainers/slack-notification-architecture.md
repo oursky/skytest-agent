@@ -2,7 +2,7 @@
 
 ## Scope
 
-SkyTest posts Slack messages when a project run reaches terminal status. Individual per-case
+GreenTest posts Slack messages when a project run reaches terminal status. Individual per-case
 notifications and test group notifications are controlled independently; both post to the single
 project channel (`slackChannelId`).
 

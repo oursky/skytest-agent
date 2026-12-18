@@ -1,4 +1,4 @@
-# SkyTest Agent - AI Coding Guidelines
+# GreenTest Agent - AI Coding Guidelines
 
 ## Project Map
 
@@ -16,7 +16,7 @@ apps/
 │       ├── config/            # Environment-backed application config
 │       ├── i18n/              # Locale definitions and message loading
 │       └── types/             # Shared TypeScript contracts
-├── cli/                       # skytest-runner CLI
+├── cli/                       # greentest-runner CLI
 └── macos-runner/              # Android execution runtime
 packages/runner-protocol/      # Shared runner protocol contract
 infra/                         # Local services and bootstrap tooling
@@ -111,7 +111,7 @@ reintroduce them here. `infra/` documents local service topology.
 - `npm run lint` - Run ESLint and TypeScript compile checks
 - `npm run audit` - Audit lockfile dependencies for moderate/high/critical vulnerabilities
 - `npm run verify` - Run lint and audit checks
-- `npm run --workspace @skytest/web verify:explain` - Run verify and attribute any failure to its checker
+- `npm run --workspace @greentest/web verify:explain` - Run verify and attribute any failure to its checker
 - `npx prisma studio --schema apps/web/prisma/schema.prisma` - Open DB GUI
 - `npx prisma migrate deploy --schema apps/web/prisma/schema.prisma` - Apply committed migrations
 
@@ -120,8 +120,8 @@ reintroduce them here. `infra/` documents local service topology.
 On-demand agent workflows live in `skills/` (installation: `skills/README.md`):
 
 - **Development**: `/commit` (plan + verify-gated commits), `/review`, `/plan`, `/debug` — wired to this repo's verify tooling and maintainer docs
-- **SkyTest**: `/skytest` (create/manage test cases via MCP, playwright-code-first), `/skytest-fix` (diagnose failing runs)
-- **Linear**: `/linear-bug-report`, `/linear-bug-revise`, `/linear-bug-to-skytest`
+- **GreenTest**: `/greentest` (create/manage test cases via MCP, playwright-code-first), `/greentest-fix` (diagnose failing runs)
+- **Linear**: `/linear-bug-report`, `/linear-bug-revise`, `/linear-bug-to-greentest`
 
 ## Common Patterns
 

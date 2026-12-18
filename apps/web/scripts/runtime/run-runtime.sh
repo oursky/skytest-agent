@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Runtime supervisor. Starts one or more SkyTest control-plane loops in a single container.
+# Runtime supervisor. Starts one or more GreenTest control-plane loops in a single container.
 #
 #   run-runtime.sh web maintenance worker   # everything in one container (Fly)
 #   run-runtime.sh web maintenance          # request-serving pod
@@ -8,7 +8,7 @@
 # Roles:
 #   web          Next.js server (the only role that listens on a port)
 #   maintenance  lease reaping, retention, queue sanitation, and the scheduler tick
-#   worker       browser runner — the only role that sets SKYTEST_BROWSER_WORKER=true
+#   worker       browser runner — the only role that sets GREENTEST_BROWSER_WORKER=true
 #
 # At most one `worker` may run across the whole deployment: browser runs execute in-process
 # against an in-memory capacity map, so a second dispatcher over-admits concurrent Chromium.
@@ -31,12 +31,12 @@ if [[ ! -x "$BIN_DIR/next" ]]; then
 fi
 
 readonly APP_DIR BIN_DIR
-readonly BIND_HOST="${SKYTEST_BIND_HOST:-0.0.0.0}"
-readonly BIND_PORT="${SKYTEST_BIND_PORT:-3000}"
-readonly SHUTDOWN_GRACE_SECONDS="${SKYTEST_SHUTDOWN_GRACE_SECONDS:-240}"
-readonly WEB_HEAP_MB="${SKYTEST_WEB_HEAP_MB:-256}"
-readonly MAINTENANCE_HEAP_MB="${SKYTEST_MAINTENANCE_HEAP_MB:-128}"
-readonly WORKER_HEAP_MB="${SKYTEST_WORKER_HEAP_MB:-320}"
+readonly BIND_HOST="${GREENTEST_BIND_HOST:-0.0.0.0}"
+readonly BIND_PORT="${GREENTEST_BIND_PORT:-3000}"
+readonly SHUTDOWN_GRACE_SECONDS="${GREENTEST_SHUTDOWN_GRACE_SECONDS:-240}"
+readonly WEB_HEAP_MB="${GREENTEST_WEB_HEAP_MB:-256}"
+readonly MAINTENANCE_HEAP_MB="${GREENTEST_MAINTENANCE_HEAP_MB:-128}"
+readonly WORKER_HEAP_MB="${GREENTEST_WORKER_HEAP_MB:-320}"
 
 declare -a CHILD_PIDS=()
 terminating=0
@@ -52,25 +52,25 @@ die() {
 
 start_web() {
     NODE_OPTIONS="--max-old-space-size=${WEB_HEAP_MB}" \
-    SKYTEST_BROWSER_WORKER=false \
+    GREENTEST_BROWSER_WORKER=false \
         node "$BIN_DIR/next" start --hostname "$BIND_HOST" --port "$BIND_PORT" &
     CHILD_PIDS+=("$!")
 }
 
 start_maintenance() {
-    # SKYTEST_SCHEDULER is overridable so operators can pause automated schedules while keeping
-    # lease reaping and retention. SKYTEST_BROWSER_WORKER is not — that one is an invariant.
+    # GREENTEST_SCHEDULER is overridable so operators can pause automated schedules while keeping
+    # lease reaping and retention. GREENTEST_BROWSER_WORKER is not — that one is an invariant.
     NODE_OPTIONS="--max-old-space-size=${MAINTENANCE_HEAP_MB}" \
-    SKYTEST_BROWSER_WORKER=false \
+    GREENTEST_BROWSER_WORKER=false \
     RUNNER_MAINTENANCE_ONCE=false \
-    SKYTEST_SCHEDULER="${SKYTEST_SCHEDULER:-true}" \
+    GREENTEST_SCHEDULER="${GREENTEST_SCHEDULER:-true}" \
         node "$BIN_DIR/tsx" src/workers/runner-maintenance.ts &
     CHILD_PIDS+=("$!")
 }
 
 start_worker() {
     NODE_OPTIONS="--max-old-space-size=${WORKER_HEAP_MB}" \
-    SKYTEST_BROWSER_WORKER=true \
+    GREENTEST_BROWSER_WORKER=true \
         node "$BIN_DIR/tsx" src/workers/browser-runner.ts &
     CHILD_PIDS+=("$!")
 }

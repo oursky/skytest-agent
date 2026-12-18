@@ -1,7 +1,7 @@
 ---
-name: skytest-fix
+name: greentest-fix
 description: >
-  Diagnose and fix failed SkyTest test cases. Analyzes run reports, events,
+  Diagnose and fix failed GreenTest test cases. Analyzes run reports, events,
   screenshots, and error traces to classify failures into a systematic taxonomy —
   then proposes targeted fixes and applies them via MCP after user confirmation.
   Default stabilization strategy: convert flaky ai-action interaction steps
@@ -10,7 +10,7 @@ description: >
   the test case.
 ---
 
-# SkyTest Fix Skill
+# GreenTest Fix Skill
 
 Diagnose failed test runs and fix test cases systematically.
 
@@ -39,7 +39,7 @@ Accepts any of: run ID / test case ID, pasted run report, screenshots, or "test 
 
 **Check the run is still the current attempt before diagnosing it.** A test group with a retry policy re-runs failed cases, each attempt as its own run, so a failing run ID may already have been superseded by a passing retry. `get_test_run` reports the run's own `attempt`; `get_run_session(runSessionId)` lists one entry per case at its latest attempt, with earlier ones under `previousAttempts`. If the run you were handed appears there rather than as the member itself, the case has since been re-run — say what the latest attempt did and confirm with the user before changing anything, because a flake the retry absorbed may need no fix at all.
 
-**Do not stop runs to investigate.** Stopping is session-wide: it would end the whole test group, and stopped cases are never retried. If you need a run stopped, ask the user first — see the `skytest` skill.
+**Do not stop runs to investigate.** Stopping is session-wide: it would end the whole test group, and stopped cases are never retried. If you need a run stopped, ask the user first — see the `greentest` skill.
 
 ## Failure Taxonomy
 
@@ -173,5 +173,5 @@ When asked to fix many failures: `list_test_runs` with `status: "FAIL"` → grou
 ## What This Skill Does NOT Do
 
 - **Fix app bugs** — report real failures; never adjust the test to mask them.
-- **Redesign test cases** — if the approach is fundamentally wrong, recommend recreating via the `skytest` skill.
+- **Redesign test cases** — if the approach is fundamentally wrong, recommend recreating via the `greentest` skill.
 - **Fix infrastructure** — F9 failures are not test case issues.

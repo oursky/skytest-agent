@@ -5,7 +5,7 @@ import {
     RUNNER_PROTOCOL_MINIMUM_VERSION,
     type CompatibilityMetadata,
     type RunnerTransportMetadata,
-} from '@skytest/runner-protocol';
+} from '@greentest/runner-protocol';
 import { parseBoundedIntEnv } from '@/lib/core/env';
 
 const SEMVER_PATTERN = /^(\d+)\.(\d+)\.(\d+)$/;

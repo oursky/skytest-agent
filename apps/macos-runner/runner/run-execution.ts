@@ -1,4 +1,4 @@
-import type { RunnerEventInput } from '@skytest/runner-protocol';
+import type { RunnerEventInput } from '@greentest/runner-protocol';
 import * as testRunner from '../../web/src/lib/runtime/test-runner';
 import * as eventTypes from '../../web/src/types/events';
 import type { BrowserConfig, TargetConfig, TestCaseFile, TestEvent, TestStep } from '../../web/src/types';

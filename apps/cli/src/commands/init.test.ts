@@ -25,8 +25,8 @@ afterEach(() => {
 
 describe('runInitCommand', () => {
     it('uses INIT_CWD as the init target when present', async () => {
-        const tempRoot = await mkdtemp(path.join(os.tmpdir(), 'skytest-cli-init-target-'));
-        const tempWorkDir = await mkdtemp(path.join(os.tmpdir(), 'skytest-cli-init-cwd-'));
+        const tempRoot = await mkdtemp(path.join(os.tmpdir(), 'greentest-cli-init-target-'));
+        const tempWorkDir = await mkdtemp(path.join(os.tmpdir(), 'greentest-cli-init-cwd-'));
         process.env.INIT_CWD = tempRoot;
 
         const previousCwd = process.cwd();
@@ -36,10 +36,10 @@ describe('runInitCommand', () => {
         try {
             await runInitCommand();
 
-            expect(await pathExists(path.join(tempRoot, '.skytest', 'skytest.yaml'))).toBe(true);
-            expect(await pathExists(path.join(tempRoot, '.skytest', 'instance.lock.yaml'))).toBe(true);
-            expect(await pathExists(path.join(tempRoot, '.skytest', '.gitignore'))).toBe(true);
-            expect(await pathExists(path.join(tempWorkDir, '.skytest', 'skytest.yaml'))).toBe(false);
+            expect(await pathExists(path.join(tempRoot, '.greentest', 'greentest.yaml'))).toBe(true);
+            expect(await pathExists(path.join(tempRoot, '.greentest', 'instance.lock.yaml'))).toBe(true);
+            expect(await pathExists(path.join(tempRoot, '.greentest', '.gitignore'))).toBe(true);
+            expect(await pathExists(path.join(tempWorkDir, '.greentest', 'greentest.yaml'))).toBe(false);
         } finally {
             process.chdir(previousCwd);
             logSpy.mockRestore();
@@ -49,20 +49,20 @@ describe('runInitCommand', () => {
     });
 
     it('keeps existing files on repeated runs', async () => {
-        const tempRoot = await mkdtemp(path.join(os.tmpdir(), 'skytest-cli-init-repeat-'));
+        const tempRoot = await mkdtemp(path.join(os.tmpdir(), 'greentest-cli-init-repeat-'));
         process.env.INIT_CWD = tempRoot;
         const logSpy = vi.spyOn(console, 'log').mockImplementation(() => {});
 
         try {
             await runInitCommand();
-            const firstRuntimeConfig = await readFile(path.join(tempRoot, '.skytest', 'skytest.yaml'), 'utf8');
-            const firstInstanceLock = await readFile(path.join(tempRoot, '.skytest', 'instance.lock.yaml'), 'utf8');
-            const firstGitignore = await readFile(path.join(tempRoot, '.skytest', '.gitignore'), 'utf8');
+            const firstRuntimeConfig = await readFile(path.join(tempRoot, '.greentest', 'greentest.yaml'), 'utf8');
+            const firstInstanceLock = await readFile(path.join(tempRoot, '.greentest', 'instance.lock.yaml'), 'utf8');
+            const firstGitignore = await readFile(path.join(tempRoot, '.greentest', '.gitignore'), 'utf8');
 
             await runInitCommand();
-            const secondRuntimeConfig = await readFile(path.join(tempRoot, '.skytest', 'skytest.yaml'), 'utf8');
-            const secondInstanceLock = await readFile(path.join(tempRoot, '.skytest', 'instance.lock.yaml'), 'utf8');
-            const secondGitignore = await readFile(path.join(tempRoot, '.skytest', '.gitignore'), 'utf8');
+            const secondRuntimeConfig = await readFile(path.join(tempRoot, '.greentest', 'greentest.yaml'), 'utf8');
+            const secondInstanceLock = await readFile(path.join(tempRoot, '.greentest', 'instance.lock.yaml'), 'utf8');
+            const secondGitignore = await readFile(path.join(tempRoot, '.greentest', '.gitignore'), 'utf8');
 
             expect(secondRuntimeConfig).toBe(firstRuntimeConfig);
             expect(secondInstanceLock).toBe(firstInstanceLock);

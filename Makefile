@@ -8,7 +8,7 @@ CONTROL_PLANE_PORT ?= 3000
 CONTROL_PLANE_HOST ?= 127.0.0.1
 CONTROL_PLANE_URL ?= http://$(CONTROL_PLANE_HOST):$(CONTROL_PLANE_PORT)
 COMPOSE_ARGS := -f $(COMPOSE_FILE) $(if $(COMPOSE_EXTRA_FILE),-f $(COMPOSE_EXTRA_FILE),)
-MINIO_LOCAL_IMAGE ?= skytest-minio:local
+MINIO_LOCAL_IMAGE ?= greentest-minio:local
 AWS_CLI_IMAGE ?= amazon/aws-cli:2.31.0
 
 .PHONY: \
@@ -57,21 +57,21 @@ clean-deps: ## Remove workspace dependencies (run npm install to restore)
 	rm -rf node_modules apps/web/node_modules apps/cli/node_modules apps/macos-runner/node_modules packages/runner-protocol/node_modules
 
 minio-image: ## Build the local MinIO image from source
-	SKYTEST_MINIO_LOCAL_IMAGE=$(MINIO_LOCAL_IMAGE) ./infra/docker/build-minio-image.sh
+	GREENTEST_MINIO_LOCAL_IMAGE=$(MINIO_LOCAL_IMAGE) ./infra/docker/build-minio-image.sh
 
 services-preflight: ## Make sure the images the local stack needs are present
 	@set -a; \
 	[ -f .env.local ] && . ./.env.local; \
 	set +a; \
-	if [ -n "$${SKYTEST_MINIO_IMAGE:-}" ]; then \
-		docker image inspect "$$SKYTEST_MINIO_IMAGE" >/dev/null 2>&1 || docker pull "$$SKYTEST_MINIO_IMAGE" >/dev/null || { \
-			echo "Cannot pull $$SKYTEST_MINIO_IMAGE. Point SKYTEST_MINIO_IMAGE at an image you can pull."; \
+	if [ -n "$${GREENTEST_MINIO_IMAGE:-}" ]; then \
+		docker image inspect "$$GREENTEST_MINIO_IMAGE" >/dev/null 2>&1 || docker pull "$$GREENTEST_MINIO_IMAGE" >/dev/null || { \
+			echo "Cannot pull $$GREENTEST_MINIO_IMAGE. Point GREENTEST_MINIO_IMAGE at an image you can pull."; \
 			exit 1; \
 		}; \
 	else \
-		SKYTEST_MINIO_LOCAL_IMAGE=$(MINIO_LOCAL_IMAGE) ./infra/docker/build-minio-image.sh; \
+		GREENTEST_MINIO_LOCAL_IMAGE=$(MINIO_LOCAL_IMAGE) ./infra/docker/build-minio-image.sh; \
 	fi; \
-	img="$${SKYTEST_AWS_CLI_IMAGE:-$(AWS_CLI_IMAGE)}"; \
+	img="$${GREENTEST_AWS_CLI_IMAGE:-$(AWS_CLI_IMAGE)}"; \
 	docker image inspect "$$img" >/dev/null 2>&1 || { \
 		echo "Pulling $$img"; \
 		docker pull "$$img" >/dev/null; \
@@ -113,10 +113,10 @@ app: ## Start the local Next.js control plane
 	$(NODE_PM) run dev -- --hostname $(CONTROL_PLANE_HOST) --port $(CONTROL_PLANE_PORT)
 
 maintenance: ## Start the runner maintenance worker loop (also runs the scheduler tick)
-	RUNNER_MAINTENANCE_ONCE=false SKYTEST_SCHEDULER=true $(NODE_PM) run runner:maintenance
+	RUNNER_MAINTENANCE_ONCE=false GREENTEST_SCHEDULER=true $(NODE_PM) run runner:maintenance
 
 browser-worker: ## Start the browser run dispatch worker loop
-	SKYTEST_BROWSER_WORKER=true $(NODE_PM) run --workspace @skytest/web browser:worker
+	GREENTEST_BROWSER_WORKER=true $(NODE_PM) run --workspace @greentest/web browser:worker
 
 playwright-install: ## Install Playwright Chromium locally
 	$(NODE_PM) run playwright:install
@@ -126,7 +126,7 @@ playwright-ensure: ## Install Playwright Chromium when it is missing locally
 		|| $(NODE_PM) run playwright:install
 
 runner-reset: ## Stop all local runner processes and remove local runner state
-	$(NODE_PM) run skytest-runner -- reset --force
+	$(NODE_PM) run greentest-runner -- reset --force
 
 bootstrap: ## Install deps, start local services, and apply committed migrations
 	$(MAKE) install
@@ -142,9 +142,9 @@ dev: ## Boot local services, apply committed migrations, and start the web app w
 	@set -a; \
 	[ -f .env.local ] && . ./.env.local; \
 	set +a; \
-	RUNNER_MAINTENANCE_ONCE=false SKYTEST_SCHEDULER=true $(NODE_PM) run --workspace @skytest/web dev:runner-maintenance & \
+	RUNNER_MAINTENANCE_ONCE=false GREENTEST_SCHEDULER=true $(NODE_PM) run --workspace @greentest/web dev:runner-maintenance & \
 	MAINT_PID=$$!; \
-	SKYTEST_BROWSER_WORKER=true $(NODE_PM) run --workspace @skytest/web dev:browser-worker & \
+	GREENTEST_BROWSER_WORKER=true $(NODE_PM) run --workspace @greentest/web dev:browser-worker & \
 	BROWSER_WORKER_PID=$$!; \
 	trap 'kill $$MAINT_PID $$BROWSER_WORKER_PID >/dev/null 2>&1' EXIT INT TERM; \
 	$(NODE_PM) run dev -- --hostname $(CONTROL_PLANE_HOST) --port $(CONTROL_PLANE_PORT); \

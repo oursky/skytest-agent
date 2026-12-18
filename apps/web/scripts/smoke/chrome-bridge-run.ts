@@ -9,7 +9,7 @@
  * Usage (from apps/web, with .env.local loaded):
  *   npx tsx scripts/smoke/chrome-bridge-run.ts https://example.com "Describe what you see"
  *
- * Requires the browser worker to be running (SKYTEST_BROWSER_WORKER=true).
+ * Requires the browser worker to be running (GREENTEST_BROWSER_WORKER=true).
  */
 
 import { prisma } from '../../src/lib/core/prisma';

@@ -28,7 +28,7 @@ function findWorkspaceRoot(): string {
 function findRepoRoot(): string {
     let dir = process.cwd();
     while (true) {
-        if (existsSync(path.join(dir, '.skytest-dev'))) {
+        if (existsSync(path.join(dir, '.greentest-dev'))) {
             return dir;
         }
         const parent = path.dirname(dir);
@@ -43,7 +43,7 @@ function configureBrowsersPath(): void {
     if (process.env.PLAYWRIGHT_BROWSERS_PATH) {
         return;
     }
-    const candidate = path.join(findRepoRoot(), '.skytest-dev', 'ms-playwright');
+    const candidate = path.join(findRepoRoot(), '.greentest-dev', 'ms-playwright');
     if (existsSync(candidate)) {
         process.env.PLAYWRIGHT_BROWSERS_PATH = candidate;
     }

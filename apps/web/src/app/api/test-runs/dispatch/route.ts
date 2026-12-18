@@ -85,7 +85,7 @@ function createConfigurationSnapshot(
             ? {
                 runtime: runtimeConfig.runtime,
                 runtimeConfigSource: {
-                    path: '.skytest/skytest.yaml',
+                    path: '.greentest/greentest.yaml',
                     schemaVersion: runtimeConfig.schemaVersion,
                 },
             }
@@ -356,7 +356,7 @@ export async function POST(request: Request) {
         const runtimeRoot = getRuntimeRootDir();
         const sourceRuntimeRoot = resolveRuntimeRootFromSourcePath(testCase.source);
         const runtimeRootForIdentity = sourceRuntimeRoot ?? runtimeRoot;
-        const runtimeIdentityDirectory = path.join(runtimeRootForIdentity, '.skytest');
+        const runtimeIdentityDirectory = path.join(runtimeRootForIdentity, '.greentest');
         let instanceIdentity: Awaited<ReturnType<typeof ensureRuntimeInstanceIdentity>>;
         try {
             instanceIdentity = await ensureRuntimeInstanceIdentity(runtimeRootForIdentity);

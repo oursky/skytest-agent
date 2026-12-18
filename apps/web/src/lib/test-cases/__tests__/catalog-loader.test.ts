@@ -7,11 +7,11 @@ import { loadTestCatalog } from '@/lib/test-cases/catalog-loader';
 const tempDirs: string[] = [];
 
 async function createTempProject(): Promise<string> {
-    const dir = await mkdtemp(path.join(os.tmpdir(), 'skytest-catalog-loader-'));
+    const dir = await mkdtemp(path.join(os.tmpdir(), 'greentest-catalog-loader-'));
     tempDirs.push(dir);
-    await mkdir(path.join(dir, '.skytest', 'tests'), { recursive: true });
+    await mkdir(path.join(dir, '.greentest', 'tests'), { recursive: true });
     await writeFile(
-        path.join(dir, '.skytest', 'skytest.yaml'),
+        path.join(dir, '.greentest', 'greentest.yaml'),
         [
             'schemaVersion: 1',
             'runtime:',
@@ -24,7 +24,7 @@ async function createTempProject(): Promise<string> {
             '    runMs: 600000',
             'catalog:',
             '  include:',
-            '    - ".skytest/tests/**/*.case.yaml"',
+            '    - ".greentest/tests/**/*.case.yaml"',
             '',
         ].join('\n')
     );
@@ -39,11 +39,11 @@ describe('loadTestCatalog', () => {
     it('collects duplicate ID errors and keeps valid catalog entries', async () => {
         const projectDir = await createTempProject();
         await writeFile(
-            path.join(projectDir, '.skytest', 'tests', 'a.case.yaml'),
+            path.join(projectDir, '.greentest', 'tests', 'a.case.yaml'),
             ['id: CASE-C02', 'name: Case A', 'steps: []', ''].join('\n')
         );
         await writeFile(
-            path.join(projectDir, '.skytest', 'tests', 'b.case.yaml'),
+            path.join(projectDir, '.greentest', 'tests', 'b.case.yaml'),
             ['id: CASE-C02', 'name: Case B', 'steps: []', ''].join('\n')
         );
 
@@ -55,11 +55,11 @@ describe('loadTestCatalog', () => {
     it('collects malformed yaml errors and keeps valid catalog entries', async () => {
         const projectDir = await createTempProject();
         await writeFile(
-            path.join(projectDir, '.skytest', 'tests', 'valid.case.yaml'),
+            path.join(projectDir, '.greentest', 'tests', 'valid.case.yaml'),
             ['id: CASE-C03', 'name: Valid', 'steps: []', ''].join('\n')
         );
         await writeFile(
-            path.join(projectDir, '.skytest', 'tests', 'invalid.case.yaml'),
+            path.join(projectDir, '.greentest', 'tests', 'invalid.case.yaml'),
             'id: CASE-C04\nname: Invalid\nsteps: [\n'
         );
 
@@ -71,7 +71,7 @@ describe('loadTestCatalog', () => {
 
     it('returns source path and hash for discovered cases', async () => {
         const projectDir = await createTempProject();
-        const casePath = path.join(projectDir, '.skytest', 'tests', 'single.case.yaml');
+        const casePath = path.join(projectDir, '.greentest', 'tests', 'single.case.yaml');
         await writeFile(casePath, ['id: CASE-C03', 'name: Case C', 'steps: []', ''].join('\n'));
 
         const { catalog, errors } = await loadTestCatalog(projectDir);

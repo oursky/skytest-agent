@@ -27,11 +27,11 @@ import { chromium, type ConsoleMessage, type Page } from 'playwright';
 import { config as loadEnv } from 'dotenv';
 
 // The walk keeps its own target: `.env.local` names the public issuer, which is not necessarily
-// where a browser on this machine should be driven. An explicit SKYTEST_BASE_URL still wins.
-const BASE_URL = (process.env.SKYTEST_BASE_URL ?? 'http://localhost:3000').replace(/\/+$/, '');
+// where a browser on this machine should be driven. An explicit GREENTEST_BASE_URL still wins.
+const BASE_URL = (process.env.GREENTEST_BASE_URL ?? 'http://localhost:3000').replace(/\/+$/, '');
 // Screenshots land beside the auth architecture doc. The repo ignores *.png, so they are
 // working evidence for a review, not tracked artifacts; regenerate them with `npm run smoke:ui`.
-const SHOTS = process.env.SKYTEST_UI_SHOT_DIR
+const SHOTS = process.env.GREENTEST_UI_SHOT_DIR
     ?? fileURLToPath(new URL('../../../../docs/maintainers/ui-smoke-screenshots', import.meta.url));
 const RUN = `${Date.now()}`;
 const PASSWORD = randomBytes(24).toString('base64url');
@@ -54,7 +54,7 @@ function readConfigValue(key: string): string {
 }
 
 function readSignUpDisabled(): boolean {
-    const value = readConfigValue('SKYTEST_DISABLE_SIGN_UP');
+    const value = readConfigValue('GREENTEST_DISABLE_SIGN_UP');
     if (value === '' || value === 'false') {
         return false;
     }
@@ -62,11 +62,11 @@ function readSignUpDisabled(): boolean {
         return true;
     }
     // The app refuses to start on any other value, so a running deployment never reaches this.
-    throw new Error(`SKYTEST_DISABLE_SIGN_UP must be "true" or "false", received "${value}"`);
+    throw new Error(`GREENTEST_DISABLE_SIGN_UP must be "true" or "false", received "${value}"`);
 }
 
 function readAllowedLoginEmails(): string[] {
-    const configured = readConfigValue('SKYTEST_ALLOWED_LOGIN_EMAILS');
+    const configured = readConfigValue('GREENTEST_ALLOWED_LOGIN_EMAILS');
     if (configured.length === 0) {
         return [];
     }
@@ -76,7 +76,7 @@ function readAllowedLoginEmails(): string[] {
         .map((value) => value.trim().toLowerCase())
         .filter((value) => value.length > 0);
     if (emails.length === 0) {
-        throw new Error('SKYTEST_ALLOWED_LOGIN_EMAILS must list at least one address or be empty');
+        throw new Error('GREENTEST_ALLOWED_LOGIN_EMAILS must list at least one address or be empty');
     }
     return emails;
 }
@@ -147,10 +147,10 @@ async function pickFixtureEmail(): Promise<string> {
     }
 
     throw new Error(
-        `SKYTEST_ALLOWED_LOGIN_EMAILS lists only addresses that already have accounts `
+        `GREENTEST_ALLOWED_LOGIN_EMAILS lists only addresses that already have accounts `
         + `(${ALLOWED_LOGIN_EMAILS.join(', ')}), so this walk cannot sign in as any of them. `
         + 'Add an allowlisted address without an account for the duration of the walk, or '
-        + 'unset SKYTEST_ALLOWED_LOGIN_EMAILS.'
+        + 'unset GREENTEST_ALLOWED_LOGIN_EMAILS.'
     );
 }
 

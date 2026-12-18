@@ -34,7 +34,7 @@ interface StorageConfigInput {
 
 function buildStorageConfig(overrides: StorageConfigInput = {}): Required<StorageConfigInput> {
     return {
-        bucket: 'skytest-agent',
+        bucket: 'greentest-agent',
         endpoint: 'http://127.0.0.1:9000',
         region: 'us-east-1',
         accessKeyId: 'minioadmin',

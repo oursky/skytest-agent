@@ -12,6 +12,6 @@ describe('resolveConsoleAppVersion', () => {
     });
 
     it('returns unknown on non-localhost when version is missing', () => {
-        expect(resolveConsoleAppVersion(undefined, 'app.skytest.io')).toBe('unknown');
+        expect(resolveConsoleAppVersion(undefined, 'app.greentest.io')).toBe('unknown');
     });
 });

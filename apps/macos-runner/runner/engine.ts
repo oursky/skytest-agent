@@ -27,7 +27,7 @@ import {
     resolveHostFingerprint,
     type RunnerEventInput,
     type RunnerTransportMetadata,
-} from '@skytest/runner-protocol';
+} from '@greentest/runner-protocol';
 import * as loggerModule from '../../web/src/lib/core/logger';
 import * as devicesModule from '../../web/src/lib/android/devices';
 import type { BrowserConfig, TargetConfig, TestCaseFile, TestStep } from '../../web/src/types';
@@ -73,7 +73,7 @@ const listAndroidDeviceInventory = requireModuleExport<ListAndroidDeviceInventor
 );
 type RunnerLogger = ReturnType<CreateLoggerFn>;
 const baseLogger = createLogger('runner:macos-runner');
-const quietMode = process.env.SKYTEST_RUNNER_QUIET === '1';
+const quietMode = process.env.GREENTEST_RUNNER_QUIET === '1';
 const logger: RunnerLogger = quietMode
     ? {
         debug: () => {},
@@ -89,7 +89,7 @@ const envRunnerToken = process.env.RUNNER_TOKEN?.trim() || null;
 const runnerLabel = process.env.RUNNER_LABEL ?? 'macOS Runner';
 const runnerDisplayId = (process.env.RUNNER_DISPLAY_ID?.trim() || '').toLowerCase();
 const capabilities = [...RUNNER_DEFAULT_CAPABILITIES];
-const runnerStateRoot = process.env.SKYTEST_RUNNER_STATE_DIR?.trim() || path.join(os.homedir(), '.skytest-agent');
+const runnerStateRoot = process.env.GREENTEST_RUNNER_STATE_DIR?.trim() || path.join(os.homedir(), '.greentest-agent');
 const RUNNER_LOCK_PATH = path.join(runnerStateRoot, 'runner.lock');
 const RUNNER_CREDENTIAL_REVOKED_PATH = path.join(runnerStateRoot, 'credential-revoked.json');
 const DEFAULT_TRANSPORT: RunnerTransportMetadata = RUNNER_DEFAULT_TRANSPORT;

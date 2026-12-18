@@ -1,8 +1,8 @@
-export const VERIFICATION_EMAIL_SUBJECT = 'Verify your SkyTest email address';
+export const VERIFICATION_EMAIL_SUBJECT = 'Verify your GreenTest email address';
 
 export function verificationEmailText(url: string): string {
     return [
-        'Confirm this email address to finish creating your SkyTest account:',
+        'Confirm this email address to finish creating your GreenTest account:',
         '',
         url,
         '',

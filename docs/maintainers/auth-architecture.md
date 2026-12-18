@@ -1,6 +1,6 @@
 # Authentication architecture
 
-SkyTest authenticates with **Better Auth**, embedded in the Next.js process. There is no identity
+GreenTest authenticates with **Better Auth**, embedded in the Next.js process. There is no identity
 service to run: Better Auth owns the `Session`, `Account`, `Verification`, `Jwks` and `oauth*`
 tables in the same PostgreSQL database as the rest of the app.
 
@@ -26,15 +26,15 @@ checker greps for the literal `verifyAuth(`.
 
 ## The two verification paths
 
-Both read one JWKS endpoint, `<SKYTEST_BASE_URL>/api/auth/jwks`, and differ only in the audience
+Both read one JWKS endpoint, `<GREENTEST_BASE_URL>/api/auth/jwks`, and differ only in the audience
 they accept.
 
 | Path | Caller | Required claims |
 | --- | --- | --- |
-| Web API | browser | `iss` and `aud` both equal `SKYTEST_BASE_URL` |
+| Web API | browser | `iss` and `aud` both equal `GREENTEST_BASE_URL` |
 | MCP | AI agent over OAuth | `aud` equals `MCP_RESOURCE_URI`, plus `scope` and `client_id` |
 
-A session JWT carries `aud = SKYTEST_BASE_URL`, so it can never be replayed as an MCP access token,
+A session JWT carries `aud = GREENTEST_BASE_URL`, so it can never be replayed as an MCP access token,
 and an MCP token lacks that audience, so it cannot call the web API. This is why the JWT plugin's
 `/token` route stays enabled for the browser while the OAuth provider issues the MCP tokens.
 
@@ -71,7 +71,7 @@ authentication provider and is not independently verified.
 ## Internal deployment
 
 `CONTROL_PLANE_HOST` defaults to `127.0.0.1`. For colleagues to reach the app, set it to `0.0.0.0`
-or a LAN IP **and** set `SKYTEST_BASE_URL` to that same URL. A mismatch makes the trusted-origin
+or a LAN IP **and** set `GREENTEST_BASE_URL` to that same URL. A mismatch makes the trusted-origin
 check and the OAuth callback fail.
 
 Before exposing this app to the internet, add a password reset flow. Email verification and TOTP

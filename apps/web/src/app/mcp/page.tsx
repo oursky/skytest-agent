@@ -6,7 +6,7 @@ import { useAuth } from '../auth-provider';
 import { CopyableCodeBlock, LoadingSpinner } from '@/components/shared';
 import { useI18n } from '@/i18n';
 
-const SKYTEST_SKILLS_REPO_URL = 'https://github.com/oursky/skytest-agent/tree/main/skills/skytest-skills';
+const GREENTEST_SKILLS_REPO_URL = 'https://github.com/oursky/skytest-agent/tree/main/skills/greentest-skills';
 
 function escapeForSingleQuotedShellArg(value: string): string {
     return value.replace(/'/g, "'\\''");
@@ -31,24 +31,24 @@ export default function McpPage() {
     const mcpEndpoint = identityConfig.mcpResourceUri || '/api/mcp';
 
     const claudeCodeCommand = useMemo(() => (
-        `claude mcp add --scope user --transport http skytest '${escapeForSingleQuotedShellArg(mcpEndpoint)}'`
+        `claude mcp add --scope user --transport http greentest '${escapeForSingleQuotedShellArg(mcpEndpoint)}'`
     ), [mcpEndpoint]);
 
     const codexCommand = useMemo(() => [
-        `codex mcp add skytest --url '${escapeForSingleQuotedShellArg(mcpEndpoint)}'`,
-        'codex mcp login skytest',
+        `codex mcp add greentest --url '${escapeForSingleQuotedShellArg(mcpEndpoint)}'`,
+        'codex mcp login greentest',
     ].join('\n'), [mcpEndpoint]);
 
     const generalConfigExample = useMemo(() => `{
   "mcpServers": {
-    "skytest": {
+    "greentest": {
       "type": "http",
       "url": "${mcpEndpoint}"
     }
   }
 }`, [mcpEndpoint]);
 
-    const skillInstallPrompt = t('mcp.connection.skillInstall.prompt', { link: SKYTEST_SKILLS_REPO_URL });
+    const skillInstallPrompt = t('mcp.connection.skillInstall.prompt', { link: GREENTEST_SKILLS_REPO_URL });
 
     const copySection = useCallback(async (section: string, value: string) => {
         try {

@@ -495,9 +495,9 @@ export default function TeamRunners({ teamId }: TeamRunnersProps) {
                     <div>
                         <p className="mb-1.5 text-xs font-medium text-gray-700">{t('team.runners.installation.install')}</p>
                         <CopyableCodeBlock
-                            code="brew tap oursky/skytest && brew install skytest-runner"
+                            code="brew tap oursky/skytest && brew install greentest-runner"
                             copied={copiedCommandKey === 'brew-install'}
-                            onCopy={() => void copyCommand('brew-install', 'brew tap oursky/skytest && brew install skytest-runner')}
+                            onCopy={() => void copyCommand('brew-install', 'brew tap oursky/skytest && brew install greentest-runner')}
                             copyLabel={copyLabel}
                             copiedLabel={copiedLabel}
                         />
@@ -505,9 +505,9 @@ export default function TeamRunners({ teamId }: TeamRunnersProps) {
                     <div>
                         <p className="mb-1.5 text-xs font-medium text-gray-700">{t('team.runners.installation.update')}</p>
                         <CopyableCodeBlock
-                            code="brew upgrade skytest-runner"
+                            code="brew upgrade greentest-runner"
                             copied={copiedCommandKey === 'brew-upgrade'}
-                            onCopy={() => void copyCommand('brew-upgrade', 'brew upgrade skytest-runner')}
+                            onCopy={() => void copyCommand('brew-upgrade', 'brew upgrade greentest-runner')}
                             copyLabel={copyLabel}
                             copiedLabel={copiedLabel}
                         />

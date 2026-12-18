@@ -54,7 +54,7 @@ const { PUT } = await import('@/app/api/test-cases/[id]/route');
 
 describe('PUT /api/test-cases/[id]', () => {
     const testCaseId = 'tc_123';
-    const sourcePath = '/tmp/case-study/.skytest/tests/CASE-C02.case.yaml';
+    const sourcePath = '/tmp/case-study/.greentest/tests/CASE-C02.case.yaml';
 
     beforeEach(() => {
         mocks.guardTestCaseRouteRequest.mockReset();

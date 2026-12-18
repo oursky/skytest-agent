@@ -1,19 +1,19 @@
 ---
-name: skytest
+name: greentest
 description: >
-  Create, update, run, and manage SkyTest test cases via MCP — directly from the
+  Create, update, run, and manage GreenTest test cases via MCP — directly from the
   user's instructions, with no separate explore/plan phase. Accepts short prompts
   ("add a test that creates a product and verifies it in the list") or exact step
   lists; fills in element detail from existing test cases, screenshots, or a quick
   browser-tool pass. Writes playwright-code steps for deterministic interactions
   (clicks, fills, dropdowns, datepickers) and ai-action for visual verification.
   Also handles section coverage design, project configs, runner inventory, run
-  monitoring, and stop operations. For diagnosing a failed run, use skytest-fix.
+  monitoring, and stop operations. For diagnosing a failed run, use greentest-fix.
 ---
 
-# SkyTest Skill
+# GreenTest Skill
 
-Turn user instructions into reliable SkyTest test cases and manage them via MCP. Work from whatever the user gives — a one-line request, exact steps, screenshots, or a section name. Fill gaps from project context first; ask the user only what you genuinely cannot infer.
+Turn user instructions into reliable GreenTest test cases and manage them via MCP. Work from whatever the user gives — a one-line request, exact steps, screenshots, or a section name. Fill gaps from project context first; ask the user only what you genuinely cannot infer.
 
 ## Non-Negotiable Rules
 
@@ -95,7 +95,7 @@ The execution model is **one run = one member of a run session**, not one standa
 - **Run session** — `run_test_case` creates a SINGLE session: each referenced login flow runs first (`kind = LOGIN_FLOW`), then the test (`kind = TEST`). The returned `runId` is the test member.
 - **Test group** — an ordered set of cases (with its own login sessions) run as one GROUP session via `run_test_group`.
 
-**"Done" means the session settled, not one member.** A member reaching `PASS` does not mean the run finished — a later member may still be running or have failed. To judge completion, read the rolled-up status: `get_test_run` returns `session.status`, or call `get_run_session(runSessionId)` for every member's status. A member that never ran settles `CANCELLED` (with a `cancellationReasonCode` such as `LOGIN_FLOW_FAILED` or `EARLIER_CASE_FAILED`) — there is no `SKIPPED`. A `CANCELLED` member caused by an upstream failure is not a defect in that case; see skytest-fix.
+**"Done" means the session settled, not one member.** A member reaching `PASS` does not mean the run finished — a later member may still be running or have failed. To judge completion, read the rolled-up status: `get_test_run` returns `session.status`, or call `get_run_session(runSessionId)` for every member's status. A member that never ran settles `CANCELLED` (with a `cancellationReasonCode` such as `LOGIN_FLOW_FAILED` or `EARLIER_CASE_FAILED`) — there is no `SKIPPED`. A `CANCELLED` member caused by an upstream failure is not a defect in that case; see greentest-fix.
 
 **A test group may retry.** If its `retryPolicy` is not `NONE`, failed cases re-run after the whole group finishes, each attempt as its own run. Consequences when watching one:
 - **Judge completion only by the session `status`.** Between retry rounds every member is terminal while the session is not, so "all members settled" does not mean the group finished. `retryPending: true` says more rounds may come.
@@ -132,7 +132,7 @@ Never explore the whole app — only the screens in the flow under test.
 
 ### 4. Check Automation Boundaries, Then Draft
 
-SkyTest automates only what happens inside a clean browser session or installed Android APK. **Cannot be automated:** email/OTP/SMS, CAPTCHA, third-party auth or payment popups leaving the app domain, file uploads, download verification, multi-tab/new-window flows, push notifications, backend-only checks, external hardware. Split the flow around these or flag for manual testing — never create a case that fails by design. Iframes: proceed with caution and flag.
+GreenTest automates only what happens inside a clean browser session or installed Android APK. **Cannot be automated:** email/OTP/SMS, CAPTCHA, third-party auth or payment popups leaving the app domain, file uploads, download verification, multi-tab/new-window flows, push notifications, backend-only checks, external hardware. Split the flow around these or flag for manual testing — never create a case that fails by design. Iframes: proceed with caution and flag.
 
 Present each draft compactly: name, ID, target, numbered steps with type per step, new variables, reused project variables. For batches, present all and take bulk confirmation.
 

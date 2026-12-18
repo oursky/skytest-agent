@@ -1,6 +1,6 @@
 # MCP Server Tooling Notes
 
-This document defines SkyTest MCP tool behavior for maintainers.
+This document defines GreenTest MCP tool behavior for maintainers.
 
 ## Source of Truth
 
@@ -59,7 +59,7 @@ MCP authenticates with OAuth 2.1 access tokens.
   API resource in the authorization server. Metadata and challenges are built from this
   configuration, never from a request `Host` header.
 - The authorization server is the embedded Better Auth instance. Its issuer is
-  `SKYTEST_BASE_URL` and its keys are published at `/api/auth/jwks`.
+  `GREENTEST_BASE_URL` and its keys are published at `/api/auth/jwks`.
 - Validation requires a matching issuer, an audience matching `MCP_RESOURCE_URI`, a supported
   signing algorithm, and `exp`, `sub`, and `client_id` claims. The default signing algorithm is
   EdDSA, so it must stay in the verifier's allowlist. `azp` is accepted when `client_id` is
@@ -68,7 +68,7 @@ MCP authenticates with OAuth 2.1 access tokens.
   form.
 - The token subject is the `User.id` and must already exist. MCP never creates
   users or links them by email; an unknown subject is denied with onboarding guidance.
-- `authInfo.extra.skytestUserId` carries the internal user id. `authInfo.clientId` is the OAuth
+- `authInfo.extra.greentestUserId` carries the internal user id. `authInfo.clientId` is the OAuth
   client, not the user. Never treat `clientId` as a user id.
 - Scope grants never widen access. Team and project membership is still enforced per query.
 
@@ -144,7 +144,7 @@ otherwise. That check happens after authentication, so a `406` means the token w
 
 ### URL scheme requirement
 
-`SKYTEST_BASE_URL` and `MCP_RESOURCE_URI` must both be `https`, or plain `http` on a loopback host
+`GREENTEST_BASE_URL` and `MCP_RESOURCE_URI` must both be `https`, or plain `http` on a loopback host
 in development. A plain-http address on a LAN host fails this check, and every MCP endpoint then
 answers `500` with "MCP authentication is unavailable", including the protected resource metadata.
 Deployments that serve MCP over plain http on an internal network need a TLS terminator in front,

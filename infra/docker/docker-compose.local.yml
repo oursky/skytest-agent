@@ -1,53 +1,53 @@
 services:
   postgres:
     image: postgres:16
-    container_name: skytest-local-postgres
+    container_name: greentest-local-postgres
     restart: unless-stopped
     environment:
-      POSTGRES_DB: skytest_agent
+      POSTGRES_DB: greentest_agent
       POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: ${SKYTEST_POSTGRES_PASSWORD:-postgres}
+      POSTGRES_PASSWORD: ${GREENTEST_POSTGRES_PASSWORD:-postgres}
     ports:
-      - "${SKYTEST_SERVICE_BIND_HOST:-127.0.0.1}:${SKYTEST_POSTGRES_PORT:-5432}:5432"
+      - "${GREENTEST_SERVICE_BIND_HOST:-127.0.0.1}:${GREENTEST_POSTGRES_PORT:-5432}:5432"
     # The image's generated pg_hba.conf trusts loopback, which makes the password decorative.
     command: postgres -c hba_file=/etc/postgresql/pg_hba.conf
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres -d skytest_agent"]
+      test: ["CMD-SHELL", "pg_isready -U postgres -d greentest_agent"]
       interval: 5s
       timeout: 5s
       retries: 20
     volumes:
-      - skytest-local-postgres:/var/lib/postgresql/data
+      - greentest-local-postgres:/var/lib/postgresql/data
       - ./postgres/pg_hba.conf:/etc/postgresql/pg_hba.conf:ro
 
   minio:
     # The community edition has no published image: Docker Hub withdrew it, quay.io serves no
     # manifest, and dl.min.io returns 410. infra/docker/build-minio-image.sh compiles it from
-    # source into this local tag. Point SKYTEST_MINIO_IMAGE at a company mirror to use another one.
-    image: ${SKYTEST_MINIO_IMAGE:-skytest-minio:local}
-    container_name: skytest-local-minio
+    # source into this local tag. Point GREENTEST_MINIO_IMAGE at a company mirror to use another one.
+    image: ${GREENTEST_MINIO_IMAGE:-greentest-minio:local}
+    container_name: greentest-local-minio
     restart: unless-stopped
     command: server /data --console-address ":9001"
     environment:
-      MINIO_ROOT_USER: ${SKYTEST_MINIO_ROOT_USER:-minioadmin}
-      MINIO_ROOT_PASSWORD: ${SKYTEST_MINIO_ROOT_PASSWORD:-minioadmin}
+      MINIO_ROOT_USER: ${GREENTEST_MINIO_ROOT_USER:-minioadmin}
+      MINIO_ROOT_PASSWORD: ${GREENTEST_MINIO_ROOT_PASSWORD:-minioadmin}
     ports:
-      - "${SKYTEST_SERVICE_BIND_HOST:-127.0.0.1}:${SKYTEST_MINIO_API_PORT:-9000}:9000"
-      - "${SKYTEST_SERVICE_BIND_HOST:-127.0.0.1}:${SKYTEST_MINIO_CONSOLE_PORT:-9001}:9001"
+      - "${GREENTEST_SERVICE_BIND_HOST:-127.0.0.1}:${GREENTEST_MINIO_API_PORT:-9000}:9000"
+      - "${GREENTEST_SERVICE_BIND_HOST:-127.0.0.1}:${GREENTEST_MINIO_CONSOLE_PORT:-9001}:9001"
     volumes:
-      - skytest-local-minio:/data
+      - greentest-local-minio:/data
 
   create-minio-bucket:
     # The MinIO client image was withdrawn with the server image, so bucket creation uses the
     # AWS CLI, which speaks the same S3 API.
-    image: ${SKYTEST_AWS_CLI_IMAGE:-amazon/aws-cli:2.31.0}
+    image: ${GREENTEST_AWS_CLI_IMAGE:-amazon/aws-cli:2.31.0}
     depends_on:
       minio:
         condition: service_started
     restart: "no"
     environment:
-      AWS_ACCESS_KEY_ID: ${SKYTEST_MINIO_ROOT_USER:-minioadmin}
-      AWS_SECRET_ACCESS_KEY: ${SKYTEST_MINIO_ROOT_PASSWORD:-minioadmin}
+      AWS_ACCESS_KEY_ID: ${GREENTEST_MINIO_ROOT_USER:-minioadmin}
+      AWS_SECRET_ACCESS_KEY: ${GREENTEST_MINIO_ROOT_PASSWORD:-minioadmin}
       AWS_DEFAULT_REGION: us-east-1
       AWS_EC2_METADATA_DISABLED: "true"
     entrypoint:
@@ -58,8 +58,8 @@ services:
         until aws --endpoint-url http://minio:9000 s3api list-buckets >/dev/null 2>&1; do
           sleep 1
         done
-        aws --endpoint-url http://minio:9000 s3api create-bucket --bucket skytest-agent >/dev/null 2>&1 || true
+        aws --endpoint-url http://minio:9000 s3api create-bucket --bucket greentest-agent >/dev/null 2>&1 || true
 
 volumes:
-  skytest-local-postgres:
-  skytest-local-minio:
+  greentest-local-postgres:
+  greentest-local-minio:

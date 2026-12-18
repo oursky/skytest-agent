@@ -36,7 +36,7 @@ if (result.status === 0) {
 }
 
 const combined = `${stdout}\n${stderr}`;
-const scriptHeaderRegex = /> @skytest\/web@[^\s]+\s+(\S+)/g;
+const scriptHeaderRegex = /> @greentest\/web@[^\s]+\s+(\S+)/g;
 let lastChecker = null;
 for (const match of combined.matchAll(scriptHeaderRegex)) {
     const candidate = match[1];

@@ -58,7 +58,7 @@ export async function sendMail(message: MailMessage, settings?: MailSettings): P
     const resolved = settings ?? resolveMailSettings();
     if (resolved.host.trim() === '' || resolved.from.trim() === '') {
         throw new Error(
-            'Mail transport is not configured: set SKYTEST_MAIL_HOST and SKYTEST_MAIL_FROM'
+            'Mail transport is not configured: set GREENTEST_MAIL_HOST and GREENTEST_MAIL_FROM'
         );
     }
 
@@ -111,7 +111,7 @@ export async function checkMailTransportReady(settings?: MailSettings): Promise<
     if (resolved.host.trim() === '' || resolved.from.trim() === '') {
         return {
             ready: false,
-            reason: 'Mail transport is not configured: set SKYTEST_MAIL_HOST and SKYTEST_MAIL_FROM',
+            reason: 'Mail transport is not configured: set GREENTEST_MAIL_HOST and GREENTEST_MAIL_FROM',
         };
     }
 
@@ -131,7 +131,7 @@ function buildMessage(from: string, message: MailMessage): string {
     const sender = singleLine(from, 'From').trim();
     const recipient = singleLine(message.to, 'To').trim();
     const subject = encodeSubject(singleLine(message.subject, 'Subject'));
-    const domain = sender.includes('@') ? sender.slice(sender.lastIndexOf('@') + 1) : 'skytest.local';
+    const domain = sender.includes('@') ? sender.slice(sender.lastIndexOf('@') + 1) : 'greentest.local';
     const headers = [
         `From: ${sender}`,
         `To: ${recipient}`,

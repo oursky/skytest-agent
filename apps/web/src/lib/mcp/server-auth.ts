@@ -6,7 +6,7 @@ import { getMissingScopes, getRequiredScopesForTool, type McpScope } from '@/lib
 export type McpHandlerExtra = RequestHandlerExtra<ServerRequest, ServerNotification>;
 
 export function getUserId(extra: McpHandlerExtra): string | null {
-    const userId = extra.authInfo?.extra?.skytestUserId;
+    const userId = extra.authInfo?.extra?.greentestUserId;
     return typeof userId === 'string' && userId.length > 0 ? userId : null;
 }
 

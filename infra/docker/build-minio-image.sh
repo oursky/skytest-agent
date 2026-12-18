@@ -5,7 +5,7 @@
 # and reused. The build is skipped when the image already exists; pass --force to rebuild.
 set -euo pipefail
 
-IMAGE="${SKYTEST_MINIO_LOCAL_IMAGE:-skytest-minio:local}"
+IMAGE="${GREENTEST_MINIO_LOCAL_IMAGE:-greentest-minio:local}"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 # Buildx records its activity state under $HOME, which is read-only on some locked-down hosts.

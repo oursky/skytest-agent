@@ -1,11 +1,11 @@
 display_information:
-  name: SkyTest
-  description: Post failed test run notifications from SkyTest
+  name: GreenTest
+  description: Post failed test run notifications from GreenTest
   background_color: "#0f172a"
 
 features:
   bot_user:
-    display_name: SkyTest
+    display_name: GreenTest
     always_online: false
 
 oauth_config:

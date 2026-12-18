@@ -14,7 +14,7 @@ loadEnvConfig(repoRoot);
 
 const child = spawn(
   npmCommand,
-  ['run', '--workspace', '@skytest/web', 'dev', '--', ...extraArgs],
+  ['run', '--workspace', '@greentest/web', 'dev', '--', ...extraArgs],
   {
     cwd: repoRoot,
     env: process.env,
@@ -23,7 +23,7 @@ const child = spawn(
 );
 
 child.on('error', (error) => {
-  console.error('Failed to launch @skytest/web dev server', error);
+  console.error('Failed to launch @greentest/web dev server', error);
   process.exit(1);
 });
 

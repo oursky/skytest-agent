@@ -1,4 +1,4 @@
-export interface SkytestRuntimeConfigFile {
+export interface GreenTestRuntimeConfigFile {
     schemaVersion: 1;
     runtime: {
         baseUrl: string;

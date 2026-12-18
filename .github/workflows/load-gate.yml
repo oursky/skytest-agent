@@ -21,18 +21,18 @@ jobs:
       postgres:
         image: postgres:16
         env:
-          POSTGRES_DB: skytest_agent
+          POSTGRES_DB: greentest_agent
           POSTGRES_USER: postgres
           POSTGRES_PASSWORD: postgres
         ports:
           - 5432:5432
         options: >-
-          --health-cmd "pg_isready -U postgres -d skytest_agent"
+          --health-cmd "pg_isready -U postgres -d greentest_agent"
           --health-interval 5s
           --health-timeout 5s
           --health-retries 20
     env:
-      DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/skytest_agent?schema=public
+      DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/greentest_agent?schema=public
       ENCRYPTION_SECRET: load-gate-not-for-production
       S3_ENDPOINT: http://127.0.0.1:9000
       S3_REGION: us-east-1
@@ -52,7 +52,7 @@ jobs:
       LOAD_GATE_RUN_COUNT: "3000"
       LOAD_GATE_DEVICE_COUNT: "40"
       LOAD_GATE_PROJECT_MAX_CONCURRENT_RUNS: "5000"
-      LOAD_GATE_ENV_FILE: /tmp/skytest-load-gate.env
+      LOAD_GATE_ENV_FILE: /tmp/greentest-load-gate.env
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -99,13 +99,13 @@ jobs:
       - name: Start MinIO
         run: |
           set -euo pipefail
-          docker build --file infra/docker/Dockerfile.minio --tag skytest-minio:local infra/docker
+          docker build --file infra/docker/Dockerfile.minio --tag greentest-minio:local infra/docker
           docker run -d \
             --name load-gate-minio \
             -p 9000:9000 \
             -e MINIO_ROOT_USER="$S3_ACCESS_KEY_ID" \
             -e MINIO_ROOT_PASSWORD="$S3_SECRET_ACCESS_KEY" \
-            skytest-minio:local server /data
+            greentest-minio:local server /data
           for i in $(seq 1 60); do
             if curl -fsS http://127.0.0.1:9000/minio/health/live >/dev/null; then
               exit 0
@@ -129,18 +129,18 @@ jobs:
 
       - name: Prepare schema
         run: |
-          npm run --workspace @skytest/web db:generate
-          npm run --workspace @skytest/web db:migrate:deploy
+          npm run --workspace @greentest/web db:generate
+          npm run --workspace @greentest/web db:migrate:deploy
 
       - name: Seed load test data
-        run: npm run --workspace @skytest/web perf:seed:runner-claim
+        run: npm run --workspace @greentest/web perf:seed:runner-claim
 
       - name: Build app
-        run: npm run --workspace @skytest/web build
+        run: npm run --workspace @greentest/web build
 
       - name: Start app
         run: |
-          npm run --workspace @skytest/web start -- --hostname 127.0.0.1 --port 3000 > /tmp/skytest-load-gate.log 2>&1 &
+          npm run --workspace @greentest/web start -- --hostname 127.0.0.1 --port 3000 > /tmp/greentest-load-gate.log 2>&1 &
           APP_PID=$!
           echo "APP_PID=$APP_PID" >> "$GITHUB_ENV"
           for i in $(seq 1 60); do
@@ -150,7 +150,7 @@ jobs:
             sleep 1
           done
           echo "App failed to become healthy in time"
-          tail -n 120 /tmp/skytest-load-gate.log || true
+          tail -n 120 /tmp/greentest-load-gate.log || true
           exit 1
 
       - name: Run k6 claim gate and resource checks
@@ -210,7 +210,7 @@ jobs:
           fi
           docker logs load-gate-minio | tail -n 120 || true
           docker rm -f load-gate-minio >/dev/null 2>&1 || true
-          tail -n 120 /tmp/skytest-load-gate.log || true
+          tail -n 120 /tmp/greentest-load-gate.log || true
 
   browser-run-load-gate:
     runs-on: ubuntu-latest
@@ -218,18 +218,18 @@ jobs:
       postgres:
         image: postgres:16
         env:
-          POSTGRES_DB: skytest_agent
+          POSTGRES_DB: greentest_agent
           POSTGRES_USER: postgres
           POSTGRES_PASSWORD: postgres
         ports:
           - 5432:5432
         options: >-
-          --health-cmd "pg_isready -U postgres -d skytest_agent"
+          --health-cmd "pg_isready -U postgres -d greentest_agent"
           --health-interval 5s
           --health-timeout 5s
           --health-retries 20
     env:
-      DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/skytest_agent?schema=public
+      DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/greentest_agent?schema=public
       ENCRYPTION_SECRET: load-gate-not-for-production
       S3_ENDPOINT: http://127.0.0.1:9000
       S3_REGION: us-east-1
@@ -239,7 +239,7 @@ jobs:
       S3_FORCE_PATH_STYLE: "true"
       RUNNER_MAX_CONCURRENT_RUNS: "4"
       RUNNER_MAX_LOCAL_BROWSER_RUNS: "1"
-      SKYTEST_BROWSER_WORKER: "true"
+      GREENTEST_BROWSER_WORKER: "true"
       RATE_LIMIT_STORE_MODE: memory
       RUNNER_RATE_LIMIT_STORE_MODE: memory
       LOAD_GATE_BROWSER_RUN_COUNT: "12"
@@ -247,7 +247,7 @@ jobs:
       LOAD_GATE_BROWSER_POLL_INTERVAL_MS: "250"
       LOAD_GATE_BROWSER_TIMEOUT_MS: "240000"
       LOAD_GATE_BROWSER_PROJECT_MAX_CONCURRENT_RUNS: "20"
-      LOAD_GATE_BROWSER_METRICS_FILE: /tmp/skytest-browser-gate-metrics.json
+      LOAD_GATE_BROWSER_METRICS_FILE: /tmp/greentest-browser-gate-metrics.json
       MAX_BROWSER_RUN_P95_MS: "90000"
       MAX_BROWSER_GATE_RSS_MB: "2200"
       MAX_BROWSER_OOM_COUNT: "0"
@@ -268,13 +268,13 @@ jobs:
       - name: Start MinIO
         run: |
           set -euo pipefail
-          docker build --file infra/docker/Dockerfile.minio --tag skytest-minio:local infra/docker
+          docker build --file infra/docker/Dockerfile.minio --tag greentest-minio:local infra/docker
           docker run -d \
             --name browser-gate-minio \
             -p 9000:9000 \
             -e MINIO_ROOT_USER="$S3_ACCESS_KEY_ID" \
             -e MINIO_ROOT_PASSWORD="$S3_SECRET_ACCESS_KEY" \
-            skytest-minio:local server /data
+            greentest-minio:local server /data
           for i in $(seq 1 60); do
             if curl -fsS http://127.0.0.1:9000/minio/health/live >/dev/null; then
               exit 0
@@ -297,18 +297,18 @@ jobs:
           node -e "const { S3Client, CreateBucketCommand } = require('@aws-sdk/client-s3'); const client = new S3Client({ endpoint: process.env.S3_ENDPOINT, region: process.env.S3_REGION, forcePathStyle: process.env.S3_FORCE_PATH_STYLE === 'true', credentials: { accessKeyId: process.env.S3_ACCESS_KEY_ID, secretAccessKey: process.env.S3_SECRET_ACCESS_KEY } }); (async () => { try { await client.send(new CreateBucketCommand({ Bucket: process.env.S3_BUCKET })); } catch (error) { if (error && (error.name === 'BucketAlreadyOwnedByYou' || error.name === 'BucketAlreadyExists')) { return; } throw error; } })().catch((error) => { console.error(error); process.exit(1); });"
 
       - name: Install Playwright Chromium
-        run: npm run --workspace @skytest/web playwright:install
+        run: npm run --workspace @greentest/web playwright:install
 
       - name: Prepare schema
         run: |
-          npm run --workspace @skytest/web db:generate
-          npm run --workspace @skytest/web db:migrate:deploy
+          npm run --workspace @greentest/web db:generate
+          npm run --workspace @greentest/web db:migrate:deploy
 
       - name: Run browser execution gate and resource checks
         run: |
           set -euo pipefail
-          BROWSER_GATE_LOG=/tmp/skytest-browser-gate.log
-          npm run --workspace @skytest/web perf:gate:browser-runs > "$BROWSER_GATE_LOG" 2>&1 &
+          BROWSER_GATE_LOG=/tmp/greentest-browser-gate.log
+          npm run --workspace @greentest/web perf:gate:browser-runs > "$BROWSER_GATE_LOG" 2>&1 &
           GATE_PID=$!
           PEAK_RSS_FILE=/tmp/browser-gate-peak-rss-kb.txt
           echo "0" > "$PEAK_RSS_FILE"
@@ -356,5 +356,5 @@ jobs:
         run: |
           docker logs browser-gate-minio | tail -n 120 || true
           docker rm -f browser-gate-minio >/dev/null 2>&1 || true
-          tail -n 200 /tmp/skytest-browser-gate.log || true
+          tail -n 200 /tmp/greentest-browser-gate.log || true
           cat "$LOAD_GATE_BROWSER_METRICS_FILE" || true

@@ -13,11 +13,11 @@ runtime:
     runMs: 600000
 catalog:
   include:
-    - .skytest/tests/**/*.case.yaml
+    - .greentest/tests/**/*.case.yaml
   exclude: []
 `;
 
-const SKYTEST_GITIGNORE_TEMPLATE = `# Local instance lock
+const GREENTEST_GITIGNORE_TEMPLATE = `# Local instance lock
 instance.lock.yaml
 
 # Local "up" process state
@@ -68,19 +68,19 @@ function resolveInitRoot(): string {
 
 export async function runInitCommand(): Promise<void> {
     const cwd = resolveInitRoot();
-    const skytestDir = path.join(cwd, '.skytest');
-    const testsDir = path.join(skytestDir, 'tests');
-    const runtimeConfigPath = path.join(skytestDir, 'skytest.yaml');
-    const instanceLockPath = path.join(skytestDir, 'instance.lock.yaml');
-    const gitignorePath = path.join(skytestDir, '.gitignore');
+    const greentestDir = path.join(cwd, '.greentest');
+    const testsDir = path.join(greentestDir, 'tests');
+    const runtimeConfigPath = path.join(greentestDir, 'greentest.yaml');
+    const instanceLockPath = path.join(greentestDir, 'instance.lock.yaml');
+    const gitignorePath = path.join(greentestDir, '.gitignore');
 
     await mkdir(testsDir, { recursive: true });
 
     const createdRuntimeConfig = await ensureFile(runtimeConfigPath, RUNTIME_CONFIG_TEMPLATE);
     const createdInstanceLock = await ensureFile(instanceLockPath, buildInstanceLockYaml(cwd));
-    const createdGitignore = await ensureFile(gitignorePath, SKYTEST_GITIGNORE_TEMPLATE);
+    const createdGitignore = await ensureFile(gitignorePath, GREENTEST_GITIGNORE_TEMPLATE);
 
-    const messages: string[] = ['Initialized .skytest workspace'];
+    const messages: string[] = ['Initialized .greentest workspace'];
     messages.push(
         createdRuntimeConfig
             ? `Created ${path.relative(cwd, runtimeConfigPath)}`

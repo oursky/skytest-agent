@@ -119,14 +119,14 @@ The top-level `Makefile` is the source of truth for multi-step local workflows:
 - `make maintenance` starts only the maintenance loop (which also runs the scheduler tick)
 - `make runner-reset` clears local runner state
 - `make verify` runs the repo verification checks
-- `npm run --workspace @skytest/web load-gate:sse:smoke` runs the SSE smoke load gate (`/api/test-runs/[id]/events`)
-- `npm run --workspace @skytest/web perf:gate:runner-events` runs runner event-ingestion endpoint load checks (k6)
+- `npm run --workspace @greentest/web load-gate:sse:smoke` runs the SSE smoke load gate (`/api/test-runs/[id]/events`)
+- `npm run --workspace @greentest/web perf:gate:runner-events` runs runner event-ingestion endpoint load checks (k6)
 
 Do not duplicate those workflows in new scripts or stale runbooks.
 
 ## Verification Gates
 
-`npm run verify` (workspace `@skytest/web`) is the baseline pre-commit gate and now enforces:
+`npm run verify` (workspace `@greentest/web`) is the baseline pre-commit gate and now enforces:
 
 - lint + TypeScript compile
 - auth-route deny-by-default coverage (`auth:check-routes`)
@@ -139,7 +139,7 @@ Do not duplicate those workflows in new scripts or stale runbooks.
 Locale message placement and extension rules are documented in
 `docs/maintainers/i18n-message-organization.md`.
 
-Runner defaults are centralized in `@skytest/runner-protocol`:
+Runner defaults are centralized in `@greentest/runner-protocol`:
 
 - `RUNNER_DEFAULT_CAPABILITIES`
 - `RUNNER_DEFAULT_TRANSPORT`
@@ -250,4 +250,4 @@ with the tested product. Check these before touching test steps — see
    a denial or a 30 s prompt timeout surfaces as `APPROVAL_DENIED`.
 4. Bridge runs have **no SSRF network guard and no console capture**. A bridge run that
    passes while the Playwright backend fails (or vice versa) is a backend difference, not
-   a product difference — check `SKYTEST_CHROME_BRIDGE_ALLOWED_HOSTS` first.
+   a product difference — check `GREENTEST_CHROME_BRIDGE_ALLOWED_HOSTS` first.

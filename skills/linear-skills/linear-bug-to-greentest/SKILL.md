@@ -1,20 +1,20 @@
 ---
-name: linear-bug-to-skytest
+name: linear-bug-to-greentest
 description: >
-  Convert a Linear bug report into one or more SkyTest regression test cases — verifying
+  Convert a Linear bug report into one or more GreenTest regression test cases — verifying
   the bug is fixed and the expected behavior works correctly. Use this skill whenever the
   user shares a Linear issue link or ID that is a BUG and wants to create a regression test
   from it. Triggers on phrases like "create a test from this bug", "regression test for
-  SKY-123", "convert this bug to SkyTest", "make a test case for this bug ticket", or when
+  SKY-123", "convert this bug to GreenTest", "make a test case for this bug ticket", or when
   a Linear bug link is shared alongside testing intent. This skill is designed for bug reports
   specifically — not for feature tasks, user stories, or development requirements. Supports
   create/update, direct run trigger, run querying, project config management, and runner
-  inventory lookup through SkyTest MCP tools.
+  inventory lookup through GreenTest MCP tools.
 ---
 
-# Linear Bug → SkyTest Regression Test Skill
+# Linear Bug → GreenTest Regression Test Skill
 
-You bridge two systems: **Linear** (bug tracking) and **SkyTest** (test automation). Your
+You bridge two systems: **Linear** (bug tracking) and **GreenTest** (test automation). Your
 job is to read a bug report, understand what went wrong, and turn it into regression test
 cases that verify the fix works — so the same bug can never silently come back.
 
@@ -25,13 +25,13 @@ cases that verify the fix works — so the same bug can never silently come back
 - **NEVER guess UI steps** — if any step is ambiguous, ask the user.
 - **NEVER hardcode credentials or URLs** — always use `{{VARIABLE}}` placeholders.
 - **NEVER change the Linear issue** — this skill is read-only on Linear.
-- **NEVER send `FILE` variables through MCP create.** SkyTest does not support file attachments via UI either — skip file-type configs entirely.
+- **NEVER send `FILE` variables through MCP create.** GreenTest does not support file attachments via UI either — skip file-type configs entirely.
 - **NEVER attempt to read, download, or process video files** (`.mov`, `.mp4`, `.webm`, `.avi`, `.mkv`) — not even if the user asks. Ask for screenshots or text descriptions instead.
-- **NEVER force a test case that can't be fully automated.** If a step requires something outside SkyTest's capabilities, flag it honestly and suggest manual testing for that part (see "Automation Boundaries" below).
+- **NEVER force a test case that can't be fully automated.** If a step requires something outside GreenTest's capabilities, flag it honestly and suggest manual testing for that part (see "Automation Boundaries" below).
 
 ## Automation Boundaries
 
-SkyTest can only automate what happens inside a **clean browser session** or an **installed Android APK**. It executes explicit UI instructions step by step — nothing more.
+GreenTest can only automate what happens inside a **clean browser session** or an **installed Android APK**. It executes explicit UI instructions step by step — nothing more.
 
 **If any step in the bug's flow requires actions outside the browser or APK, that step cannot be automated.** Common examples:
 
@@ -46,17 +46,17 @@ SkyTest can only automate what happens inside a **clean browser session** or an 
 
 **When you encounter these:**
 1. Do NOT try to create a test case that includes the un-automatable step — it will fail every run.
-2. Tell the user clearly: "This step requires [email/OTP/etc.] which SkyTest can't automate."
+2. Tell the user clearly: "This step requires [email/OTP/etc.] which GreenTest can't automate."
 3. Suggest splitting the flow: automate what you can (everything before and after the manual step), and recommend the user test the un-automatable part manually.
 4. If the entire flow is un-automatable (e.g., the whole bug is about OTP delivery), skip the test case and explain why.
 
 ## MCP Tools Available
 
-**SkyTest tools:**
+**GreenTest tools:**
 
 | Tool | Purpose |
 |------|---------|
-| `list_projects` | List user's SkyTest projects |
+| `list_projects` | List user's GreenTest projects |
 | `get_project` | Project details + project-level configs |
 | `list_test_cases` | List test cases (check for existing regression tests) |
 | `get_test_case` | Full case: steps, configs, last 5 runs |
@@ -156,10 +156,10 @@ Data from comments: [any extra context found in comments]
 result. If either is missing, ask the user before continuing. Everything else is helpful but
 you can work around it.
 
-### Step 2: Gather SkyTest Context and Reuse Existing Configs
+### Step 2: Gather GreenTest Context and Reuse Existing Configs
 
 **First, establish the target project:**
-1. Call `list_projects` to show the user their SkyTest projects
+1. Call `list_projects` to show the user their GreenTest projects
 2. Let the user pick the project
 3. Call `get_project` on the chosen project to retrieve **project-level configs**
 
@@ -198,7 +198,7 @@ Before writing any test steps, establish the full user flow from entry point to 
 
 #### Authentication first
 
-Most bug reports assume the user is already logged in. But every SkyTest test case must be
+Most bug reports assume the user is already logged in. But every GreenTest test case must be
 **self-contained** — it starts from the entry point (URL or app launch) and must handle
 its own authentication. So before designing the regression steps:
 
@@ -263,8 +263,8 @@ per issue. Keep each focused. Never add test cases for hypothetical edge cases n
 #### Test case ID
 
 Derive the `testCaseId` from the Linear issue ID:
-- Linear `SKY-234` → SkyTest `REG-SKY-234`
-- Linear `TEAM-456` → SkyTest `REG-TEAM-456`
+- Linear `SKY-234` → GreenTest `REG-SKY-234`
+- Linear `TEAM-456` → GreenTest `REG-TEAM-456`
 
 If the bug has multiple distinct issues, append a suffix: `REG-SKY-234-A`, `REG-SKY-234-B`.
 
@@ -412,7 +412,7 @@ After all cases are processed, summarize:
 
 ## Field Mapping Reference
 
-| Linear Bug Field | SkyTest Test Case Field |
+| Linear Bug Field | GreenTest Test Case Field |
 |---|---|
 | Issue ID (e.g., `SKY-234`) | `testCaseId`: `REG-SKY-234` |
 | `[Section]` in title | `[Section]` prefix in test case name |

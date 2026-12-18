@@ -2,7 +2,7 @@ import crypto from 'node:crypto';
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { load as parseYaml } from 'js-yaml';
-import type { SkytestRuntimeInstanceIdentity, RuntimeInstanceType } from '@/types';
+import type { GreenTestRuntimeInstanceIdentity, RuntimeInstanceType } from '@/types';
 
 const LOCKFILE_NAME = 'instance.lock.yaml';
 
@@ -10,7 +10,7 @@ function getInstanceType(cwd: string): RuntimeInstanceType {
     return cwd.includes(`${path.sep}.git${path.sep}worktrees${path.sep}`) ? 'worktree' : 'root';
 }
 
-function formatInstanceIdentity(identity: SkytestRuntimeInstanceIdentity): string {
+function formatInstanceIdentity(identity: GreenTestRuntimeInstanceIdentity): string {
     return [
         `schemaVersion: ${identity.schemaVersion}`,
         `instanceId: "${identity.instanceId}"`,
@@ -21,7 +21,7 @@ function formatInstanceIdentity(identity: SkytestRuntimeInstanceIdentity): strin
     ].join('\n');
 }
 
-function parseInstanceIdentity(content: string): SkytestRuntimeInstanceIdentity | null {
+function parseInstanceIdentity(content: string): GreenTestRuntimeInstanceIdentity | null {
     const raw = parseYaml(content);
     if (typeof raw !== 'object' || raw === null) {
         return null;
@@ -50,7 +50,7 @@ function parseInstanceIdentity(content: string): SkytestRuntimeInstanceIdentity 
     };
 }
 
-async function readLockfile(lockfilePath: string): Promise<SkytestRuntimeInstanceIdentity | null> {
+async function readLockfile(lockfilePath: string): Promise<GreenTestRuntimeInstanceIdentity | null> {
     const raw = await readFile(lockfilePath, 'utf8').catch(() => null);
     if (!raw) {
         return null;
@@ -60,25 +60,25 @@ async function readLockfile(lockfilePath: string): Promise<SkytestRuntimeInstanc
 
 async function writeLockfileAtomic(
     lockfilePath: string,
-    identity: SkytestRuntimeInstanceIdentity
+    identity: GreenTestRuntimeInstanceIdentity
 ): Promise<void> {
     const tempPath = `${lockfilePath}.${crypto.randomUUID()}.tmp`;
     await writeFile(tempPath, formatInstanceIdentity(identity), 'utf8');
     await rename(tempPath, lockfilePath);
 }
 
-export async function ensureRuntimeInstanceIdentity(cwd: string): Promise<SkytestRuntimeInstanceIdentity> {
-    const skytestDir = path.join(cwd, '.skytest');
-    const lockfilePath = path.join(skytestDir, LOCKFILE_NAME);
+export async function ensureRuntimeInstanceIdentity(cwd: string): Promise<GreenTestRuntimeInstanceIdentity> {
+    const greentestDir = path.join(cwd, '.greentest');
+    const lockfilePath = path.join(greentestDir, LOCKFILE_NAME);
 
     const existing = await readLockfile(lockfilePath);
     if (existing) {
         return existing;
     }
 
-    await mkdir(skytestDir, { recursive: true });
+    await mkdir(greentestDir, { recursive: true });
 
-    const nextIdentity: SkytestRuntimeInstanceIdentity = {
+    const nextIdentity: GreenTestRuntimeInstanceIdentity = {
         schemaVersion: 1,
         instanceId: `inst_${crypto.randomUUID().replace(/-/g, '')}`,
         instanceType: getInstanceType(cwd),

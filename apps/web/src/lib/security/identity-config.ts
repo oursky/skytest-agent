@@ -10,14 +10,14 @@ function readConfigValue(key: string): string {
 }
 
 function readSignUpEnabled(): boolean {
-    const value = readConfigValue('SKYTEST_DISABLE_SIGN_UP');
+    const value = readConfigValue('GREENTEST_DISABLE_SIGN_UP');
     if (value === '' || value === 'false') {
         return true;
     }
     if (value === 'true') {
         return false;
     }
-    throw new Error(`SKYTEST_DISABLE_SIGN_UP must be "true" or "false", received "${value}"`);
+    throw new Error(`GREENTEST_DISABLE_SIGN_UP must be "true" or "false", received "${value}"`);
 }
 
 function isEmailAddress(value: string): boolean {
@@ -35,7 +35,7 @@ function isEmailAddress(value: string): boolean {
  * `getBaseUrlOrDefault()`, which keeps the app bootable without configuration.
  */
 export function getIdentityRuntimeConfig(): IdentityRuntimeConfig {
-    const baseUrl = readConfigValue('SKYTEST_BASE_URL');
+    const baseUrl = readConfigValue('GREENTEST_BASE_URL');
 
     return {
         baseUrl,
@@ -46,7 +46,7 @@ export function getIdentityRuntimeConfig(): IdentityRuntimeConfig {
 }
 
 export function getBaseUrlOrDefault(): string {
-    return readConfigValue('SKYTEST_BASE_URL') || LOCAL_DEV_BASE_URL;
+    return readConfigValue('GREENTEST_BASE_URL') || LOCAL_DEV_BASE_URL;
 }
 
 /**
@@ -54,7 +54,7 @@ export function getBaseUrlOrDefault(): string {
  * reached by more than one hostname (loopback plus a LAN address, say) has to list each one.
  */
 export function getTrustedOrigins(): string[] {
-    const configured = readConfigValue('SKYTEST_TRUSTED_ORIGINS')
+    const configured = readConfigValue('GREENTEST_TRUSTED_ORIGINS')
         .split(',')
         .map((value) => value.trim())
         .filter((value) => value.length > 0);
@@ -71,7 +71,7 @@ export function getAuthSecret(): string | undefined {
  * `IdentityRuntimeConfig`, which is serialised into the page for the browser.
  */
 export function getAllowedLoginEmails(): string[] {
-    const configured = readConfigValue('SKYTEST_ALLOWED_LOGIN_EMAILS');
+    const configured = readConfigValue('GREENTEST_ALLOWED_LOGIN_EMAILS');
     if (configured.length === 0) {
         return [];
     }
@@ -82,13 +82,13 @@ export function getAllowedLoginEmails(): string[] {
         .filter((value) => value.length > 0);
 
     if (emails.length === 0) {
-        throw new Error('SKYTEST_ALLOWED_LOGIN_EMAILS must list at least one address or be empty');
+        throw new Error('GREENTEST_ALLOWED_LOGIN_EMAILS must list at least one address or be empty');
     }
 
     const malformed = emails.filter((value) => !isEmailAddress(value));
     if (malformed.length > 0) {
         throw new Error(
-            `SKYTEST_ALLOWED_LOGIN_EMAILS contains an address that is not an email: ${malformed.join(', ')}`,
+            `GREENTEST_ALLOWED_LOGIN_EMAILS contains an address that is not an email: ${malformed.join(', ')}`,
         );
     }
 

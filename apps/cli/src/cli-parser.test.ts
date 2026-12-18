@@ -1,35 +1,35 @@
 import { describe, expect, it } from 'vitest';
-import { parseSkytestCliCommand } from './cli-parser';
+import { parseGreenTestCliCommand } from './cli-parser';
 
-describe('parseSkytestCliCommand', () => {
+describe('parseGreenTestCliCommand', () => {
     it('parses help with empty args', () => {
-        expect(parseSkytestCliCommand([])).toEqual({ kind: 'help' });
+        expect(parseGreenTestCliCommand([])).toEqual({ kind: 'help' });
     });
 
     it('parses version command', () => {
-        expect(parseSkytestCliCommand(['version'])).toEqual({ kind: 'version' });
+        expect(parseGreenTestCliCommand(['version'])).toEqual({ kind: 'version' });
     });
 
     it('parses init command', () => {
-        expect(parseSkytestCliCommand(['init'])).toEqual({ kind: 'init' });
+        expect(parseGreenTestCliCommand(['init'])).toEqual({ kind: 'init' });
     });
 
     it('parses local setup command', () => {
-        expect(parseSkytestCliCommand(['local', 'setup'])).toEqual({
+        expect(parseGreenTestCliCommand(['local', 'setup'])).toEqual({
             kind: 'local',
             action: 'setup',
         });
     });
 
     it('parses local up command', () => {
-        expect(parseSkytestCliCommand(['local', 'up'])).toEqual({
+        expect(parseGreenTestCliCommand(['local', 'up'])).toEqual({
             kind: 'local',
             action: 'up',
         });
     });
 
     it('parses local up command with detach flag', () => {
-        expect(parseSkytestCliCommand(['local', 'up', '-d'])).toEqual({
+        expect(parseGreenTestCliCommand(['local', 'up', '-d'])).toEqual({
             kind: 'local',
             action: 'up',
             detach: true,
@@ -37,7 +37,7 @@ describe('parseSkytestCliCommand', () => {
     });
 
     it('parses local up command with detach timeout', () => {
-        expect(parseSkytestCliCommand(['local', 'up', '--detach', '--timeout-ms', '120000'])).toEqual({
+        expect(parseGreenTestCliCommand(['local', 'up', '--detach', '--timeout-ms', '120000'])).toEqual({
             kind: 'local',
             action: 'up',
             detach: true,
@@ -46,46 +46,46 @@ describe('parseSkytestCliCommand', () => {
     });
 
     it('parses local down command', () => {
-        expect(parseSkytestCliCommand(['local', 'down'])).toEqual({
+        expect(parseGreenTestCliCommand(['local', 'down'])).toEqual({
             kind: 'local',
             action: 'down',
         });
     });
 
     it('parses local status command', () => {
-        expect(parseSkytestCliCommand(['local', 'status'])).toEqual({
+        expect(parseGreenTestCliCommand(['local', 'status'])).toEqual({
             kind: 'local',
             action: 'status',
         });
     });
 
     it('parses local update command', () => {
-        expect(parseSkytestCliCommand(['local', 'update'])).toEqual({
+        expect(parseGreenTestCliCommand(['local', 'update'])).toEqual({
             kind: 'local',
             action: 'update',
         });
     });
 
     it('rejects unknown local subcommand', () => {
-        expect(() => parseSkytestCliCommand(['local', 'restart'])).toThrow('Unknown local subcommand: restart');
+        expect(() => parseGreenTestCliCommand(['local', 'restart'])).toThrow('Unknown local subcommand: restart');
     });
 
     it('rejects local subcommand with extra args', () => {
-        expect(() => parseSkytestCliCommand(['local', 'status', '--json']))
+        expect(() => parseGreenTestCliCommand(['local', 'status', '--json']))
             .toThrow('Unknown argument(s) for `local status`: --json');
     });
 
     it('rejects invalid local up timeout', () => {
-        expect(() => parseSkytestCliCommand(['local', 'up', '--timeout-ms', 'abc']))
+        expect(() => parseGreenTestCliCommand(['local', 'up', '--timeout-ms', 'abc']))
             .toThrow('`--timeout-ms` must be a positive integer.');
     });
 
     it('rejects unknown init arguments', () => {
-        expect(() => parseSkytestCliCommand(['init', '--foo'])).toThrow('Unknown argument(s) for `init`: --foo');
+        expect(() => parseGreenTestCliCommand(['init', '--foo'])).toThrow('Unknown argument(s) for `init`: --foo');
     });
 
     it('parses pair runner with options', () => {
-        expect(parseSkytestCliCommand([
+        expect(parseGreenTestCliCommand([
             'pair',
             'runner',
             'token-123',
@@ -104,35 +104,35 @@ describe('parseSkytestCliCommand', () => {
     });
 
     it('parses get runners with json format', () => {
-        expect(parseSkytestCliCommand(['get', 'runners', '--json'])).toEqual({
+        expect(parseGreenTestCliCommand(['get', 'runners', '--json'])).toEqual({
             kind: 'get-runners',
             format: 'json',
         });
     });
 
     it('parses sync runners with text format', () => {
-        expect(parseSkytestCliCommand(['sync', 'runners', '--format', 'text'])).toEqual({
+        expect(parseGreenTestCliCommand(['sync', 'runners', '--format', 'text'])).toEqual({
             kind: 'sync-runners',
             format: 'text',
         });
     });
 
     it('parses sync runners with default text format', () => {
-        expect(parseSkytestCliCommand(['sync', 'runners'])).toEqual({
+        expect(parseGreenTestCliCommand(['sync', 'runners'])).toEqual({
             kind: 'sync-runners',
             format: 'text',
         });
     });
 
     it('parses sync runners with json format', () => {
-        expect(parseSkytestCliCommand(['sync', 'runners', '--json'])).toEqual({
+        expect(parseGreenTestCliCommand(['sync', 'runners', '--json'])).toEqual({
             kind: 'sync-runners',
             format: 'json',
         });
     });
 
     it('parses start runner with repair token option', () => {
-        expect(parseSkytestCliCommand(['start', 'runner', 'abc123', '--repair-token', 'st_pair_token'])).toEqual({
+        expect(parseGreenTestCliCommand(['start', 'runner', 'abc123', '--repair-token', 'st_pair_token'])).toEqual({
             kind: 'start-runner',
             runnerId: 'abc123',
             repairPairingToken: 'st_pair_token',
@@ -140,17 +140,17 @@ describe('parseSkytestCliCommand', () => {
     });
 
     it('rejects start runner with missing repair token value', () => {
-        expect(() => parseSkytestCliCommand(['start', 'runner', 'abc123', '--repair-token']))
+        expect(() => parseGreenTestCliCommand(['start', 'runner', 'abc123', '--repair-token']))
             .toThrow('Missing value for `--repair-token`.');
     });
 
     it('rejects unknown start runner option', () => {
-        expect(() => parseSkytestCliCommand(['start', 'runner', 'abc123', '--foo']))
+        expect(() => parseGreenTestCliCommand(['start', 'runner', 'abc123', '--foo']))
             .toThrow('Unknown option for `start runner`: --foo');
     });
 
     it('parses logs runner with follow and tail', () => {
-        expect(parseSkytestCliCommand(['logs', 'runner', 'abc123', '--follow', '--tail', '20'])).toEqual({
+        expect(parseGreenTestCliCommand(['logs', 'runner', 'abc123', '--follow', '--tail', '20'])).toEqual({
             kind: 'logs-runner',
             runnerId: 'abc123',
             follow: true,
@@ -159,13 +159,13 @@ describe('parseSkytestCliCommand', () => {
     });
 
     it('parses reset force flag', () => {
-        expect(parseSkytestCliCommand(['reset', '--force'])).toEqual({
+        expect(parseGreenTestCliCommand(['reset', '--force'])).toEqual({
             kind: 'reset',
             force: true,
         });
     });
 
     it('throws on unknown command', () => {
-        expect(() => parseSkytestCliCommand(['unknown', 'command'])).toThrow('Unknown command');
+        expect(() => parseGreenTestCliCommand(['unknown', 'command'])).toThrow('Unknown command');
     });
 });

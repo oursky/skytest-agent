@@ -3,7 +3,7 @@ import { decrypt } from '@/lib/security/crypto';
 import { buildTeamAiProviderConfig, resolveTeamMidsceneConfig, type TeamAiProviderFields } from '@/lib/runtime/team-ai-config';
 import { validateAiApiKey, type AiApiKeyInvalidReason } from '@/lib/validation/ai-api-key';
 
-const AUDIT_ENV_FLAG = 'SKYTEST_ALLOW_KEY_AUDIT';
+const AUDIT_ENV_FLAG = 'GREENTEST_ALLOW_KEY_AUDIT';
 
 interface DoctorArgs {
     teamId?: string;

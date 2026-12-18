@@ -20,7 +20,7 @@
     ],
     "paths": {
       "@/*": ["./src/*"],
-      "@skytest/runner-protocol": ["../../packages/runner-protocol/src/index.ts"]
+      "@greentest/runner-protocol": ["../../packages/runner-protocol/src/index.ts"]
     }
   },
   "include": [

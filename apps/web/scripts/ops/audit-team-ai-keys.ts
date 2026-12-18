@@ -2,7 +2,7 @@ import { prisma } from '@/lib/core/prisma';
 import { decrypt } from '@/lib/security/crypto';
 import { validateAiApiKey, type AiApiKeyInvalidReason } from '@/lib/validation/ai-api-key';
 
-const AUDIT_ENV_FLAG = 'SKYTEST_ALLOW_KEY_AUDIT';
+const AUDIT_ENV_FLAG = 'GREENTEST_ALLOW_KEY_AUDIT';
 
 interface TeamWithEncryptedAiKey {
     id: string;

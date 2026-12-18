@@ -102,7 +102,7 @@ function normalizeOptionalText(value: unknown): string | null {
     return trimmed.length > 0 ? trimmed : null;
 }
 
-const SAMPLE_LINK_BASE_URL = 'https://skytest.example.com';
+const SAMPLE_LINK_BASE_URL = 'https://greentest.example.com';
 
 function formatDurationMinutesSeconds(durationSeconds: number): string {
     if (durationSeconds < 60) {

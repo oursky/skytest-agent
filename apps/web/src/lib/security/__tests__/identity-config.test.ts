@@ -4,7 +4,7 @@ import {
     getIdentityRuntimeConfig,
 } from '@/lib/security/identity-config';
 
-const SECURITY_ENV_KEYS = ['SKYTEST_DISABLE_SIGN_UP', 'SKYTEST_ALLOWED_LOGIN_EMAILS'] as const;
+const SECURITY_ENV_KEYS = ['GREENTEST_DISABLE_SIGN_UP', 'GREENTEST_ALLOWED_LOGIN_EMAILS'] as const;
 
 function clearSecurityEnv(): void {
     for (const key of SECURITY_ENV_KEYS) {
@@ -20,26 +20,26 @@ describe('getIdentityRuntimeConfig sign-up switch', () => {
         expect(getIdentityRuntimeConfig().signUpEnabled).toBe(true);
     });
 
-    it('closes sign-up when SKYTEST_DISABLE_SIGN_UP is true', () => {
-        process.env.SKYTEST_DISABLE_SIGN_UP = 'true';
+    it('closes sign-up when GREENTEST_DISABLE_SIGN_UP is true', () => {
+        process.env.GREENTEST_DISABLE_SIGN_UP = 'true';
 
         expect(getIdentityRuntimeConfig().signUpEnabled).toBe(false);
     });
 
-    it('keeps sign-up open when SKYTEST_DISABLE_SIGN_UP is false', () => {
-        process.env.SKYTEST_DISABLE_SIGN_UP = ' false ';
+    it('keeps sign-up open when GREENTEST_DISABLE_SIGN_UP is false', () => {
+        process.env.GREENTEST_DISABLE_SIGN_UP = ' false ';
 
         expect(getIdentityRuntimeConfig().signUpEnabled).toBe(true);
     });
 
-    it('rejects a malformed SKYTEST_DISABLE_SIGN_UP value', () => {
-        process.env.SKYTEST_DISABLE_SIGN_UP = 'yes';
+    it('rejects a malformed GREENTEST_DISABLE_SIGN_UP value', () => {
+        process.env.GREENTEST_DISABLE_SIGN_UP = 'yes';
 
-        expect(() => getIdentityRuntimeConfig()).toThrow(/SKYTEST_DISABLE_SIGN_UP/);
+        expect(() => getIdentityRuntimeConfig()).toThrow(/GREENTEST_DISABLE_SIGN_UP/);
     });
 
     it('keeps the allowlist out of the client runtime config', () => {
-        process.env.SKYTEST_ALLOWED_LOGIN_EMAILS = 'owner@example.com';
+        process.env.GREENTEST_ALLOWED_LOGIN_EMAILS = 'owner@example.com';
         const config = getIdentityRuntimeConfig();
 
         expect(config).not.toHaveProperty('allowedLoginEmails');
@@ -56,20 +56,20 @@ describe('getAllowedLoginEmails', () => {
     });
 
     it('trims, lowercases and splits the configured addresses', () => {
-        process.env.SKYTEST_ALLOWED_LOGIN_EMAILS = ' Owner@Example.com , second@example.com ';
+        process.env.GREENTEST_ALLOWED_LOGIN_EMAILS = ' Owner@Example.com , second@example.com ';
 
         expect(getAllowedLoginEmails()).toEqual(['owner@example.com', 'second@example.com']);
     });
 
     it('rejects a malformed address', () => {
-        process.env.SKYTEST_ALLOWED_LOGIN_EMAILS = 'owner@example.com; second@example.com';
+        process.env.GREENTEST_ALLOWED_LOGIN_EMAILS = 'owner@example.com; second@example.com';
 
-        expect(() => getAllowedLoginEmails()).toThrow(/SKYTEST_ALLOWED_LOGIN_EMAILS/);
+        expect(() => getAllowedLoginEmails()).toThrow(/GREENTEST_ALLOWED_LOGIN_EMAILS/);
     });
 
     it('rejects a value that lists no usable address', () => {
-        process.env.SKYTEST_ALLOWED_LOGIN_EMAILS = ',';
+        process.env.GREENTEST_ALLOWED_LOGIN_EMAILS = ',';
 
-        expect(() => getAllowedLoginEmails()).toThrow(/SKYTEST_ALLOWED_LOGIN_EMAILS/);
+        expect(() => getAllowedLoginEmails()).toThrow(/GREENTEST_ALLOWED_LOGIN_EMAILS/);
     });
 });

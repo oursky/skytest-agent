@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import {
     jobDetailsRequestSchema,
     jobDetailsResponseSchema,
-} from '@skytest/runner-protocol';
+} from '@greentest/runner-protocol';
 import { createLogger } from '@/lib/core/logger';
 import { authenticateRunnerRequest } from '@/lib/runners/auth';
 import { loadRunnerJobDetails } from '@/lib/runners/job-details-service';

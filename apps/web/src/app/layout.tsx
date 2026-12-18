@@ -14,7 +14,7 @@ import { TeamSessionProvider } from "@/hooks/team/useTeamSession";
 import { getIdentityRuntimeConfig } from "@/lib/security/identity-config";
 
 export const metadata: Metadata = {
-  title: "SkyTest Agent",
+  title: "GreenTest Agent",
   description: "Next-generation AI testing platform that executes end-to-end tests in natural language. Powered by Midscene.js and Playwright for autonomous, intelligent quality assurance.",
 };
 

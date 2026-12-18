@@ -14,8 +14,8 @@ import { chromium, type ConsoleMessage, type Page } from 'playwright';
 import { mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
-const BASE_URL = (process.env.SKYTEST_BASE_URL ?? 'http://localhost:3000').replace(/\/+$/, '');
-const SHOTS = process.env.SKYTEST_UI_SHOT_DIR
+const BASE_URL = (process.env.GREENTEST_BASE_URL ?? 'http://localhost:3000').replace(/\/+$/, '');
+const SHOTS = process.env.GREENTEST_UI_SHOT_DIR
     ?? fileURLToPath(new URL('../../../../docs/maintainers/ui-smoke-screenshots', import.meta.url));
 const RUN = `${Date.now()}`;
 const EMAIL = `cat-${RUN}@example.invalid`;

@@ -1,4 +1,4 @@
-import type { RunnerTransportMetadata } from '@skytest/runner-protocol';
+import type { RunnerTransportMetadata } from '@greentest/runner-protocol';
 
 export interface LocalRunnerMetadata {
     localRunnerId: string;

@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import {
     registerRunnerRequestSchema,
     registerRunnerResponseSchema,
-} from '@skytest/runner-protocol';
+} from '@greentest/runner-protocol';
 import { createLogger } from '@/lib/core/logger';
 import { authenticateRunnerRequest } from '@/lib/runners/auth';
 import { evaluateRunnerCompatibility, getRunnerTransportMetadata } from '@/lib/runners/protocol';
