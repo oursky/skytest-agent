@@ -160,24 +160,23 @@ extension on `127.0.0.1:3768` without the control plane in the path.
 The extension does not reconnect on its own: its socket.io client sets `reconnection: false`,
 so the panel must be stopped and started again after a tunnel drop.
 
-To separate a network problem from an endpoint problem, run the probe **from the runner
-laptop**:
+To separate a network problem from an endpoint problem, run the probe on the **control
+plane host**:
 
 ```bash
 npx tsx apps/web/scripts/smoke/chrome-bridge-check.ts remote
 ```
 
 It reports `401` without a token and `200` or `502` with one. Anything else means the
-laptop cannot reach the endpoint, or the token differs from the control plane's.
+public endpoint is not reachable from the control plane host, or the token differs.
 
-The runner laptop may have only the Chrome extension, with no repository or Node. It can
-still check the endpoint in its own browser: open
-`<control-plane-url>/chrome-bridge/check`, paste the pairing token, and run the check.
-The page reports the same `401` / `200` / `502` results. The ngrok free tier shows a
-warning page on the first browser visit to the tunnel; press **Visit Site** to continue.
-The extension itself connects with a WebSocket upgrade, which the warning page does not
-intercept (measured `101 Switching Protocols` through the tunnel), so the extension does
-not need the click-through.
+The runner laptop may have only the Chrome extension, with no repository or Node. Check
+the endpoint from its own browser instead: open `<control-plane-url>/chrome-bridge/check`,
+paste the pairing token, and run the check. The page reports the same `401` / `200` /
+`502` results. The ngrok free tier shows a warning page on the first browser visit to the
+tunnel; press **Visit Site** to continue. The extension itself connects with a WebSocket
+upgrade, which the warning page does not intercept (measured `101 Switching Protocols`
+through the tunnel), so the extension does not need the click-through.
 
 ## Capability matrix
 
