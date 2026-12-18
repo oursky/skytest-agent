@@ -3,6 +3,7 @@ import { config } from '@/config/app';
 import { ConfigurationError } from '@/lib/core/errors';
 import { createLogger } from '@/lib/core/logger';
 import { BridgeAuthProxy } from '@/lib/runtime/chrome-bridge/bridge-auth-proxy';
+import { buildBridgeEndpoint } from '@/lib/runtime/chrome-bridge/bridge-endpoint';
 import { ChromeBridgeError, mapChromeBridgeError } from '@/lib/runtime/chrome-bridge/bridge-errors';
 
 const logger = createLogger('runtime:chrome-bridge-host');
@@ -19,27 +20,6 @@ export interface ChromeBridgeConnectOptions {
     modelConfig: Record<string, string | number>;
     onTaskStartTip?: (tip: string) => Promise<void>;
     connectTimeoutMs?: number;
-}
-
-export interface BridgeEndpointOptions {
-    publicHost: string;
-    publicPort: number;
-    publicUrl: string;
-    pairingToken: string;
-}
-
-/**
- * Builds the Bridge Server URL the runner extension connects to.
- *
- * A tunnel that forwards one hostname routes the bridge by path, so the extension must
- * use that URL without a port. A direct deployment uses the bridge's own port.
- */
-export function buildBridgeEndpoint(options: BridgeEndpointOptions): string {
-    const { publicHost, publicPort, publicUrl, pairingToken } = options;
-    const base = publicUrl
-        ? publicUrl.replace(/\/+$/, '')
-        : `ws://${publicHost === '0.0.0.0' ? '<control-plane-host>' : publicHost}:${publicPort}`;
-    return `${base}/?token=${pairingToken}`;
 }
 
 /**

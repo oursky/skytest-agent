@@ -135,7 +135,10 @@ extension on `127.0.0.1:3768` without the control plane in the path.
    Do **not** use the Chrome Web Store build: it always serves the latest release, and the
    bridge protocol is version-coupled but not version-checked.
 2. Open the extension side panel → **Bridge Mode**.
-3. Set **Bridge Server URL** to the control plane endpoint, including the pairing token:
+3. Press **Stop** if the panel shows Bridge Mode already running. The **Bridge Server URL**
+   field is disabled while Bridge Mode runs, so the URL cannot be edited until it stops.
+4. Expand **Use remote server (optional)** and set **Bridge Server URL** to the control
+   plane endpoint, including the pairing token.
    The reachable URL depends on how the bridge is exposed, and **a tunnel that forwards
    one hostname must not carry a port**, because the tunnel does not forward one:
    - Direct deployment, bridge port reachable:
@@ -145,14 +148,27 @@ extension on `127.0.0.1:3768` without the control plane in the path.
 
    Set `GREENTEST_CHROME_BRIDGE_PUBLIC_URL` to the tunnel URL so the control plane
    reports the reachable endpoint instead of an unreachable port.
-4. Start Bridge Mode. The badge shows a yellow dot while listening.
-5. On the first run, click **Allow** (optionally **Remember this choice**) when the
+5. Press **Start**. The badge shows a yellow dot while listening.
+6. On the first run, click **Allow** (optionally **Remember this choice**) when the
    extension asks whether the control plane may control the browser. The prompt
    auto-denies after 30 seconds. A run that reaches the bridge and still fails with
    `Connection lost, reason: client namespace disconnect` failed at this prompt, not at
    the network.
-6. Keep the browser window open on a normal `http(s)` tab. The extension cannot attach to
+7. Keep the browser window open on a normal `http(s)` tab. The extension cannot attach to
    `chrome://` pages, and it needs the `debugger` permission.
+
+The extension does not reconnect on its own: its socket.io client sets `reconnection: false`,
+so the panel must be stopped and started again after a tunnel drop.
+
+To separate a network problem from an endpoint problem, run the probe **from the runner
+laptop**:
+
+```bash
+npx tsx apps/web/scripts/smoke/chrome-bridge-check.ts remote
+```
+
+It reports `401` without a token and `200` or `502` with one. Anything else means the
+laptop cannot reach the endpoint, or the token differs from the control plane's.
 
 ## Capability matrix
 
@@ -197,6 +213,8 @@ extension on `127.0.0.1:3768` without the control plane in the path.
 | Worker log shows `tokenPresented: true` on a rejection | The token in the Bridge Server URL does not match `GREENTEST_CHROME_BRIDGE_PAIRING_TOKEN` | Copy the token from the env file exactly, then restart the worker |
 | Run fails with "did not respond in time" and the worker log shows no bridge traffic at all | The extension could not reach the endpoint, usually a port on a tunnel URL | Use the URL without a port, or set `GREENTEST_CHROME_BRIDGE_PUBLIC_URL` |
 | Run fails with "Connection lost, reason: client namespace disconnect" | The extension reached the bridge but the approval prompt was not answered within 30 s | Approve the prompt in the extension, or tick "Remember this choice" |
+| The extension shows "Listening" but no run ever connects | The **Bridge Server URL** was never applied, because the field is disabled while Bridge Mode runs | Press **Stop**, set the URL, then press **Start** |
+| The extension stopped connecting after a while | The tunnel session dropped and the extension does not reconnect on its own | Stop and start Bridge Mode again, and check the ngrok session log |
 | `CHROME_BRIDGE_UNAVAILABLE` / "No Chrome extension is connected" | Extension not in Bridge Mode, wrong URL, or control plane unreachable | Check the Bridge panel URL/port and the network path |
 | "connection was denied" | The operator denied, or the 30 s prompt expired | Re-run and click Allow / Remember |
 | "did not respond in time" | Extension connected but the tab never loaded, or the debugger failed to attach | Reload the extension, verify the target URL is reachable from the laptop |

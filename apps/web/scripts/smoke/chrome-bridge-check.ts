@@ -20,16 +20,27 @@
  */
 
 import http from 'node:http';
+import https from 'node:https';
+import { buildBridgeEndpoint, buildBridgeHttpEndpoint } from '@/lib/runtime/chrome-bridge/bridge-endpoint';
 
 const MODE = process.argv[2] ?? 'probe';
 const TARGET_URL = process.argv[3] ?? 'https://example.com';
 const DIRECT_PORT = Number.parseInt(process.env.GREENTEST_CHROME_BRIDGE_CHECK_PORT ?? '3768', 10);
 
-function pairingEndpoint(): string {
+function endpointOptions() {
     const host = (process.env.GREENTEST_CHROME_BRIDGE_PUBLIC_HOST ?? '127.0.0.1').trim();
     const port = (process.env.GREENTEST_CHROME_BRIDGE_PUBLIC_PORT ?? '3766').trim();
     const token = (process.env.GREENTEST_CHROME_BRIDGE_PAIRING_TOKEN ?? '').trim();
-    return `ws://${host === '0.0.0.0' ? '127.0.0.1' : host}:${port}?token=${token}`;
+    return {
+        publicHost: host,
+        publicPort: Number.parseInt(port, 10),
+        publicUrl: (process.env.GREENTEST_CHROME_BRIDGE_PUBLIC_URL ?? '').trim(),
+        pairingToken: token,
+    };
+}
+
+function pairingEndpoint(): string {
+    return buildBridgeEndpoint(endpointOptions());
 }
 
 function printSetupHints(): void {
@@ -38,17 +49,20 @@ function printSetupHints(): void {
     console.log('  1. Install the version-matched extension: midscene-extension-v<same as @midscene/web>.zip');
     console.log('     from https://github.com/web-infra-dev/midscene/releases');
     console.log('  2. Open the Midscene side panel -> Bridge Mode');
-    console.log(`  3. Bridge Server URL: ws://<this machine's LAN address>${pairingEndpoint().replace(/^ws:\/\/[^:]+/, '')}`);
+    console.log(`  3. Press Stop first. The Bridge Server URL field is disabled while Bridge Mode runs.`);
+    console.log(`     Then set Bridge Server URL: ${pairingEndpoint()}`);
     console.log('  4. Start Bridge Mode, then approve the connection prompt when a run starts.');
     console.log('');
 }
 
 function probe(): Promise<void> {
-    const endpoint = pairingEndpoint();
+    const options = endpointOptions();
+    const endpoint = buildBridgeEndpoint(options);
     const token = (process.env.GREENTEST_CHROME_BRIDGE_PAIRING_TOKEN ?? '').trim();
-    const host = (process.env.GREENTEST_CHROME_BRIDGE_PUBLIC_HOST ?? '127.0.0.1').trim();
-    const port = Number.parseInt((process.env.GREENTEST_CHROME_BRIDGE_PUBLIC_PORT ?? '3766').trim(), 10);
-    const probeHost = host === '0.0.0.0' ? '127.0.0.1' : host;
+    const httpEndpoint = new URL(buildBridgeHttpEndpoint(options));
+    const probeHost = options.publicUrl ? httpEndpoint.hostname : options.publicHost === '0.0.0.0' ? '127.0.0.1' : options.publicHost;
+    const probePort = options.publicUrl ? Number.parseInt(httpEndpoint.port || '443', 10) : options.publicPort;
+    const isTls = options.publicUrl ? httpEndpoint.protocol === 'https:' : false;
 
     console.log(`Probing ${endpoint.replace(/token=.*/, 'token=<redacted>')}`);
 
@@ -61,8 +75,9 @@ function probe(): Promise<void> {
 
     const request = (path: string, origin?: string): Promise<number> =>
         new Promise((resolve, reject) => {
-            const req = http.request(
-                { host: probeHost, port, path, method: 'GET', headers: origin ? { origin } : {} },
+            const transport = isTls ? https : http;
+            const req = transport.request(
+                { host: probeHost, port: probePort, path, method: 'GET', headers: origin ? { origin } : {} },
                 (response) => {
                 response.resume();
                 resolve(response.statusCode ?? 0);
@@ -82,22 +97,32 @@ function probe(): Promise<void> {
     const requestWithToken = (path: string, origin?: string): Promise<number> =>
         request(`${path}${path.includes('?') ? '&' : '?'}token=${encodeURIComponent(token)}`, origin);
 
-    return request('/socket.io/?EIO=4')
+    const pollingPath = '/socket.io/?EIO=4&transport=polling';
+
+    // 200 means the upstream bridge server answered, 502 means the proxy accepted the
+    // request but no run had bound the upstream yet. Both prove the gate let it through.
+    const accepted = (status: number): boolean => status === 200 || status === 502;
+    const meaning = (status: number): string =>
+        status === 200
+            ? 'the upstream bridge server answered'
+            : status === 502
+              ? 'accepted, the upstream binds when a run starts'
+              : 'NOT accepted';
+
+    return request(pollingPath)
         .then(async (unauthenticated) => {
             console.log(`  no origin       -> HTTP ${unauthenticated} (expected 401)`);
-            const authenticated = await requestWithToken('/socket.io/?EIO=4');
-            const authenticatedMeaning = authenticated === 502
-                ? 'the proxy is up and the bridge server binds when a run starts'
-                : 'the proxy forwarded the request to the bridge server';
-            console.log(`  token in query  -> HTTP ${authenticated} (${authenticatedMeaning})`);
+            const authenticated = await requestWithToken(pollingPath);
+            console.log(`  token in query  -> HTTP ${authenticated} (${meaning(authenticated)})`);
+            if (!accepted(authenticated)) {
+                console.error('The token was not accepted. Check GREENTEST_CHROME_BRIDGE_PAIRING_TOKEN on both sides.');
+                process.exitCode = 1;
+            }
             if (extensionIds.length > 0) {
                 const pinnedOrigin = `chrome-extension://${extensionIds[0]}`;
-                const asExtension = await requestWithToken('/socket.io/?EIO=4&transport=websocket', pinnedOrigin);
-                console.log(`  pinned extension -> HTTP ${asExtension} (502 means accepted, upstream dormant)`);
-                const extensionWithoutToken = await request(
-                    '/socket.io/?EIO=4&transport=websocket',
-                    pinnedOrigin
-                );
+                const asExtension = await requestWithToken(pollingPath, pinnedOrigin);
+                console.log(`  pinned extension -> HTTP ${asExtension} (${meaning(asExtension)})`);
+                const extensionWithoutToken = await request(pollingPath, pinnedOrigin);
                 const extensionWithoutTokenMeaning = requireToken
                     ? 'expected 401, the Origin header alone is not a credential'
                     : 'expected 200, the Origin header is accepted while the token is not required';
@@ -107,10 +132,7 @@ function probe(): Promise<void> {
                     process.exitCode = 1;
                 }
             }
-            const wrongExtension = await requestWithToken(
-                '/socket.io/?EIO=4&transport=websocket',
-                'chrome-extension://wrong-extension'
-            );
+            const wrongExtension = await requestWithToken(pollingPath, 'chrome-extension://wrong-extension');
             console.log(`  wrong extension  -> HTTP ${wrongExtension} (token wins over the Origin header)`);
             if (unauthenticated !== 401) {
                 console.error('The endpoint answered without an origin. Do not expose it before fixing the bridge gate.');
@@ -161,8 +183,33 @@ async function direct(): Promise<void> {
     }
 }
 
-const main = MODE === 'direct' ? direct : probe;
+/**
+ * Checks the endpoint from wherever this runs, which is the point: the runner laptop
+ * runs it to find out whether the failure is the network or the endpoint.
+ */
+function remote(): Promise<void> {
+    const options = endpointOptions();
+    const endpoint = buildBridgeEndpoint(options);
 
+    if (!options.publicUrl) {
+        console.error('GREENTEST_CHROME_BRIDGE_PUBLIC_URL is not set, so there is no public endpoint to check.');
+        console.error('Set it to the tunnel URL, without a port, on the control plane.');
+        process.exitCode = 1;
+        return Promise.resolve();
+    }
+
+    console.log(`Checking the public bridge endpoint from this machine.`);
+    console.log(`  ${endpoint.replace(/token=.*/, 'token=<redacted>')}`);
+    console.log('');
+
+    return probe().then(() => {
+        console.log('');
+        console.log('If every line above behaved as expected, the network and the token are fine.');
+        console.log('Set the same URL as the Bridge Server URL in the extension, pressing Stop first.');
+    });
+}
+
+const main = MODE === 'direct' ? direct : MODE === 'remote' ? remote : probe;
 main().catch((error: unknown) => {
     console.error(error instanceof Error ? error.message : String(error));
     process.exitCode = 1;

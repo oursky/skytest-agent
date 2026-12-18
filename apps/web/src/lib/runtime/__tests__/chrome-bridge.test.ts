@@ -3,7 +3,7 @@ import http from 'node:http';
 import net from 'node:net';
 
 import { BridgeAuthProxy } from '@/lib/runtime/chrome-bridge/bridge-auth-proxy';
-import { buildBridgeEndpoint } from '@/lib/runtime/chrome-bridge/bridge-host';
+import { buildBridgeEndpoint, buildBridgeHttpEndpoint } from '@/lib/runtime/chrome-bridge/bridge-endpoint';
 import { ChromeBridgeError, mapChromeBridgeError } from '@/lib/runtime/chrome-bridge/bridge-errors';
 
 const proxies: BridgeAuthProxy[] = [];
@@ -375,6 +375,25 @@ describe('buildBridgeEndpoint', () => {
             pairingToken: 'pairing-token',
         });
         expect(endpoint).toBe('wss://tunnel.example.dev/?token=pairing-token');
+    });
+
+    it('gives the HTTP form for probes that do not speak socket.io', () => {
+        expect(
+            buildBridgeHttpEndpoint({
+                publicHost: '0.0.0.0',
+                publicPort: 3766,
+                publicUrl: 'wss://tunnel.example.dev',
+                pairingToken: 'pairing-token',
+            })
+        ).toBe('https://tunnel.example.dev/?token=pairing-token');
+        expect(
+            buildBridgeHttpEndpoint({
+                publicHost: '10.0.0.5',
+                publicPort: 3766,
+                publicUrl: '',
+                pairingToken: 'pairing-token',
+            })
+        ).toBe('http://10.0.0.5:3766/?token=pairing-token');
     });
 });
 
