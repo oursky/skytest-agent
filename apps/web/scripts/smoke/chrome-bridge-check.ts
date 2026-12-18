@@ -5,7 +5,7 @@
  *
  *   probe  — verifies the control plane exposes the authenticated bridge endpoint with the
  *            configured pairing token. Needs no browser; answers "is the door open?".
- *   direct — attaches to the extension on the laptop directly (bypassing the SkyTest proxy)
+ *   direct — attaches to the extension on the laptop directly (bypassing the GreenTest proxy)
  *            and runs one AI action plus a screenshot. Answers "does the extension work?"
  *
  * Usage (from a machine that can reach the control plane):
@@ -23,12 +23,12 @@ import http from 'node:http';
 
 const MODE = process.argv[2] ?? 'probe';
 const TARGET_URL = process.argv[3] ?? 'https://example.com';
-const DIRECT_PORT = Number.parseInt(process.env.SKYTEST_CHROME_BRIDGE_CHECK_PORT ?? '3768', 10);
+const DIRECT_PORT = Number.parseInt(process.env.GREENTEST_CHROME_BRIDGE_CHECK_PORT ?? '3768', 10);
 
 function pairingEndpoint(): string {
-    const host = (process.env.SKYTEST_CHROME_BRIDGE_PUBLIC_HOST ?? '127.0.0.1').trim();
-    const port = (process.env.SKYTEST_CHROME_BRIDGE_PUBLIC_PORT ?? '3766').trim();
-    const token = (process.env.SKYTEST_CHROME_BRIDGE_PAIRING_TOKEN ?? '').trim();
+    const host = (process.env.GREENTEST_CHROME_BRIDGE_PUBLIC_HOST ?? '127.0.0.1').trim();
+    const port = (process.env.GREENTEST_CHROME_BRIDGE_PUBLIC_PORT ?? '3766').trim();
+    const token = (process.env.GREENTEST_CHROME_BRIDGE_PAIRING_TOKEN ?? '').trim();
     return `ws://${host === '0.0.0.0' ? '127.0.0.1' : host}:${port}?token=${token}`;
 }
 
@@ -45,15 +45,15 @@ function printSetupHints(): void {
 
 function probe(): Promise<void> {
     const endpoint = pairingEndpoint();
-    const token = (process.env.SKYTEST_CHROME_BRIDGE_PAIRING_TOKEN ?? '').trim();
-    const host = (process.env.SKYTEST_CHROME_BRIDGE_PUBLIC_HOST ?? '127.0.0.1').trim();
-    const port = Number.parseInt((process.env.SKYTEST_CHROME_BRIDGE_PUBLIC_PORT ?? '3766').trim(), 10);
+    const token = (process.env.GREENTEST_CHROME_BRIDGE_PAIRING_TOKEN ?? '').trim();
+    const host = (process.env.GREENTEST_CHROME_BRIDGE_PUBLIC_HOST ?? '127.0.0.1').trim();
+    const port = Number.parseInt((process.env.GREENTEST_CHROME_BRIDGE_PUBLIC_PORT ?? '3766').trim(), 10);
     const probeHost = host === '0.0.0.0' ? '127.0.0.1' : host;
 
     console.log(`Probing ${endpoint.replace(/token=.*/, 'token=<redacted>')}`);
 
     if (!token) {
-        console.error('SKYTEST_CHROME_BRIDGE_PAIRING_TOKEN is not set; the endpoint will reject every client.');
+        console.error('GREENTEST_CHROME_BRIDGE_PAIRING_TOKEN is not set; the endpoint will reject every client.');
         printSetupHints();
         process.exitCode = 1;
         return Promise.resolve();
@@ -72,25 +72,46 @@ function probe(): Promise<void> {
             req.end();
         });
 
-    const extensionIds = (process.env.SKYTEST_CHROME_BRIDGE_ALLOWED_EXTENSION_IDS ?? '')
+    const extensionIds = (process.env.GREENTEST_CHROME_BRIDGE_ALLOWED_EXTENSION_IDS ?? '')
         .split(',')
         .map((id) => id.trim())
         .filter((id) => id.length > 0);
 
+    const requireToken = (process.env.GREENTEST_CHROME_BRIDGE_REQUIRE_TOKEN ?? 'true') !== 'false';
+
+    const requestWithToken = (path: string, origin?: string): Promise<number> =>
+        request(`${path}${path.includes('?') ? '&' : '?'}token=${encodeURIComponent(token)}`, origin);
+
     return request('/socket.io/?EIO=4')
         .then(async (unauthenticated) => {
             console.log(`  no origin       -> HTTP ${unauthenticated} (expected 401)`);
-            const authenticated = await request(`/socket.io/?EIO=4&token=${encodeURIComponent(token)}`);
+            const authenticated = await requestWithToken('/socket.io/?EIO=4');
             const authenticatedMeaning = authenticated === 502
                 ? 'the proxy is up and the bridge server binds when a run starts'
                 : 'the proxy forwarded the request to the bridge server';
             console.log(`  token in query  -> HTTP ${authenticated} (${authenticatedMeaning})`);
             if (extensionIds.length > 0) {
-                const asExtension = await request('/socket.io/?EIO=4&transport=websocket', `chrome-extension://${extensionIds[0]}`);
+                const pinnedOrigin = `chrome-extension://${extensionIds[0]}`;
+                const asExtension = await requestWithToken('/socket.io/?EIO=4&transport=websocket', pinnedOrigin);
                 console.log(`  pinned extension -> HTTP ${asExtension} (502 means accepted, upstream dormant)`);
+                const extensionWithoutToken = await request(
+                    '/socket.io/?EIO=4&transport=websocket',
+                    pinnedOrigin
+                );
+                const extensionWithoutTokenMeaning = requireToken
+                    ? 'expected 401, the Origin header alone is not a credential'
+                    : 'expected 200, the Origin header is accepted while the token is not required';
+                console.log(`  extension, no token -> HTTP ${extensionWithoutToken} (${extensionWithoutTokenMeaning})`);
+                if (requireToken && extensionWithoutToken !== 401) {
+                    console.error('A tokenless extension request was accepted. The Origin header is forgeable.');
+                    process.exitCode = 1;
+                }
             }
-            const wrongExtension = await request('/socket.io/?EIO=4&transport=websocket', 'chrome-extension://wrong-extension');
-            console.log(`  wrong extension  -> HTTP ${wrongExtension} (expected 401)`);
+            const wrongExtension = await requestWithToken(
+                '/socket.io/?EIO=4&transport=websocket',
+                'chrome-extension://wrong-extension'
+            );
+            console.log(`  wrong extension  -> HTTP ${wrongExtension} (token wins over the Origin header)`);
             if (unauthenticated !== 401) {
                 console.error('The endpoint answered without an origin. Do not expose it before fixing the bridge gate.');
                 process.exitCode = 1;
@@ -99,7 +120,7 @@ function probe(): Promise<void> {
         .catch((error: unknown) => {
             const message = error instanceof Error ? error.message : String(error);
             console.error(`Could not reach the bridge endpoint: ${message}`);
-            console.error('Is the control plane running with SKYTEST_CHROME_BRIDGE_ENABLED=true?');
+            console.error('Is the control plane running with GREENTEST_CHROME_BRIDGE_ENABLED=true?');
             printSetupHints();
             process.exitCode = 1;
         });
@@ -133,7 +154,7 @@ async function direct(): Promise<void> {
         } catch (error: unknown) {
             const message = error instanceof Error ? error.message : String(error);
             console.log(`Browser control works, but the AI call failed: ${message}`);
-            console.log('Set MIDSCENE_MODEL_* (or run through SkyTest) to check model configuration.');
+            console.log('Set MIDSCENE_MODEL_* (or run through GreenTest) to check model configuration.');
         }
     } finally {
         await agent.destroy(true).catch(() => undefined);

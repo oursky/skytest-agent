@@ -16,7 +16,7 @@ function parseBooleanEnv(name: string, fallback: boolean): boolean {
     throw new Error(`${name} must be "true" or "false" when set`);
 }
 
-const extensionIds = (process.env.SKYTEST_CHROME_BRIDGE_ALLOWED_EXTENSION_IDS ?? '')
+const extensionIds = (process.env.GREENTEST_CHROME_BRIDGE_ALLOWED_EXTENSION_IDS ?? '')
     .split(',')
     .map((id) => id.trim())
     .filter((id) => id.length > 0);
@@ -26,27 +26,27 @@ const extensionIds = (process.env.SKYTEST_CHROME_BRIDGE_ALLOWED_EXTENSION_IDS ??
  * share of it and the file has a line-count guardrail.
  */
 export const chromeBridgeConfig = {
-    enabled: parseBooleanEnv('SKYTEST_CHROME_BRIDGE_ENABLED', false),
-    pairingToken: (process.env.SKYTEST_CHROME_BRIDGE_PAIRING_TOKEN ?? '').trim(),
-    requireToken: parseBooleanEnv('SKYTEST_CHROME_BRIDGE_REQUIRE_TOKEN', false),
+    enabled: parseBooleanEnv('GREENTEST_CHROME_BRIDGE_ENABLED', false),
+    pairingToken: (process.env.GREENTEST_CHROME_BRIDGE_PAIRING_TOKEN ?? '').trim(),
+    requireToken: parseBooleanEnv('GREENTEST_CHROME_BRIDGE_REQUIRE_TOKEN', true),
     allowedExtensionOrigins: extensionIds
         .filter((id) => id !== '*')
         .map((id) => `chrome-extension://${id}`),
     allowAnyExtensionOrigin: extensionIds.includes('*'),
-    publicHost: (process.env.SKYTEST_CHROME_BRIDGE_PUBLIC_HOST ?? '0.0.0.0').trim(),
+    publicHost: (process.env.GREENTEST_CHROME_BRIDGE_PUBLIC_HOST ?? '0.0.0.0').trim(),
     publicPort: parseBoundedIntEnv({
-        name: 'SKYTEST_CHROME_BRIDGE_PUBLIC_PORT',
+        name: 'GREENTEST_CHROME_BRIDGE_PUBLIC_PORT',
         fallback: 3766,
         min: 1,
         max: 65_535,
     }),
     internalPort: parseBoundedIntEnv({
-        name: 'SKYTEST_CHROME_BRIDGE_INTERNAL_PORT',
+        name: 'GREENTEST_CHROME_BRIDGE_INTERNAL_PORT',
         fallback: 3767,
         min: 1,
         max: 65_535,
     }),
-    allowedHosts: (process.env.SKYTEST_CHROME_BRIDGE_ALLOWED_HOSTS ?? '')
+    allowedHosts: (process.env.GREENTEST_CHROME_BRIDGE_ALLOWED_HOSTS ?? '')
         .split(',')
         .map((host) => host.trim())
         .filter((host) => host.length > 0),

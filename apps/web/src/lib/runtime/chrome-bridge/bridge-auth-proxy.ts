@@ -14,8 +14,9 @@ export interface BridgeAuthProxyOptions {
     token: string;
     /**
      * Origins the extension may present. The published extension always sends its own
-     * socket.io query, so a URL query token is dropped before the handshake and cannot be
-     * used as a credential. Pinning the extension origin is the strongest available gate.
+     * socket.io query, but engine.io replaces that query with the URI query, so a
+     * `?token=` in the Bridge Server URL does reach this proxy. Pinning the extension
+     * origin is a defence in depth layer, not the primary gate.
      */
     allowedExtensionOrigins: string[];
     /** Accept any chrome-extension:// origin. Escape hatch when the unpacked id changes. */
@@ -67,7 +68,7 @@ export class BridgeAuthProxy {
     }
 
     private extractToken(requestUrl: string | undefined, headers: http.IncomingHttpHeaders): string {
-        const headerToken = headers['x-skytest-bridge-token'];
+        const headerToken = headers['x-greentest-bridge-token'];
         if (typeof headerToken === 'string' && headerToken.length > 0) {
             return headerToken;
         }
@@ -107,6 +108,13 @@ export class BridgeAuthProxy {
         socket.destroy();
     }
 
+    private describeRejection(request: http.IncomingMessage): Record<string, unknown> {
+        return {
+            origin: request.headers.origin ?? null,
+            tokenPresented: this.extractToken(request.url, request.headers).length > 0,
+        };
+    }
+
     async start(): Promise<void> {
         if (this.server) {
             return;
@@ -114,9 +122,7 @@ export class BridgeAuthProxy {
 
         const server = http.createServer((request, response) => {
             if (!this.isAuthorized(request)) {
-                logger.warn('Rejected an unauthorized bridge request', {
-                    origin: request.headers.origin ?? null,
-                });
+                logger.warn('Rejected an unauthorized bridge request', this.describeRejection(request));
                 response.writeHead(401, { 'content-type': 'text/plain' });
                 response.end('Unauthorized');
                 return;
@@ -149,9 +155,7 @@ export class BridgeAuthProxy {
 
         server.on('upgrade', (request, socket, head) => {
             if (!this.isAuthorized(request)) {
-                logger.warn('Rejected an unauthorized bridge handshake', {
-                    origin: request.headers.origin ?? null,
-                });
+                logger.warn('Rejected an unauthorized bridge handshake', this.describeRejection(request));
                 this.rejectUnauthorized(socket);
                 return;
             }

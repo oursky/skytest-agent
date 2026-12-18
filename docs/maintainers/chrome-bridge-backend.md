@@ -5,7 +5,7 @@
 
 ## What this is
 
-SkyTest browser runs originally had exactly one execution path: the web process launched
+GreenTest browser runs originally had exactly one execution path: the web process launched
 its own headless Chromium (`chromium.launch`) with an empty profile. That backend cannot
 reuse a real browser profile, so authenticated targets needed a login-flow prefix plus a
 `storageState` transfer.
@@ -72,31 +72,39 @@ targets to one backend, and `normalizeBrowserConfig()` defaults it to `playwrigh
 
 | Env var | Default | Purpose |
 |---|---|---|
-| `SKYTEST_CHROME_BRIDGE_ENABLED` | `false` | Enables the backend. Disabled backends are rejected at dispatch. |
-| `SKYTEST_CHROME_BRIDGE_PAIRING_TOKEN` | empty (required) | Shared secret the extension must present. |
-| `SKYTEST_CHROME_BRIDGE_ALLOWED_EXTENSION_IDS` | empty (any `chrome-extension://` origin) | Comma-separated extension ids allowed to connect. Pin the runner extension here. |
-| `SKYTEST_CHROME_BRIDGE_REQUIRE_TOKEN` | `false` | Reject extension connections that carry no pairing token. |
-| `SKYTEST_CHROME_BRIDGE_PUBLIC_HOST` | `0.0.0.0` | Interface the authenticated proxy binds to. |
-| `SKYTEST_CHROME_BRIDGE_PUBLIC_PORT` | `3766` | Port the extension connects to. |
-| `SKYTEST_CHROME_BRIDGE_INTERNAL_PORT` | `3767` | Loopback port of the upstream bridge server. |
-| `SKYTEST_CHROME_BRIDGE_ALLOWED_HOSTS` | empty (no restriction) | Comma-separated host allowlist for bridge runs. Recommended in production. |
+| `GREENTEST_CHROME_BRIDGE_ENABLED` | `false` | Enables the backend. Disabled backends are rejected at dispatch. |
+| `GREENTEST_CHROME_BRIDGE_PAIRING_TOKEN` | empty (required) | Shared secret the extension must present. |
+| `GREENTEST_CHROME_BRIDGE_ALLOWED_EXTENSION_IDS` | empty (any `chrome-extension://` origin) | Comma-separated extension ids allowed to connect. Only consulted when the token is not required. |
+| `GREENTEST_CHROME_BRIDGE_REQUIRE_TOKEN` | `true` | Reject connections that carry no pairing token. |
+| `GREENTEST_CHROME_BRIDGE_PUBLIC_HOST` | `0.0.0.0` | Interface the authenticated proxy binds to. |
+| `GREENTEST_CHROME_BRIDGE_PUBLIC_PORT` | `3766` | Port the extension connects to. |
+| `GREENTEST_CHROME_BRIDGE_INTERNAL_PORT` | `3767` | Loopback port of the upstream bridge server. |
+| `GREENTEST_CHROME_BRIDGE_ALLOWED_HOSTS` | empty (no restriction) | Comma-separated host allowlist for bridge runs. Recommended in production. |
 
 ### How the endpoint authenticates
 
-The published extension cannot present a credential. Its socket.io client always sends its
-own `query`, and socket.io-client only copies a URL query when no query is set, so a
-`?token=` in the Bridge Server URL is silently dropped before the handshake. Treating the
-token as the only gate therefore rejects every real extension connection.
+The pairing token is the credential. The published extension carries it: its socket.io
+client sets its own `query` (`version`), but engine.io overwrites that query with the
+query string of the Bridge Server URL, so a `?token=` in the URL reaches the proxy intact.
+The extension's own `version` query is what gets dropped, and the upstream bridge server
+only logs it. This was measured against the released `midscene-extension-v1.12.8` bundle
+running in Chromium: the extension requested
+`/socket.io/?token=<pairing token>&EIO=4&transport=websocket` with an
+`Origin: chrome-extension://<id>` header.
 
-The proxy accepts a request when either the pairing token matches, or, with
-`SKYTEST_CHROME_BRIDGE_REQUIRE_TOKEN=false`, the `Origin` header is a `chrome-extension://`
-origin listed in `SKYTEST_CHROME_BRIDGE_ALLOWED_EXTENSION_IDS`. Browser origins and
-tokenless non-extension clients are rejected. Pinning the extension id is the strongest gate
-the upstream transport allows, and it is why the id must be configured before the endpoint
-is exposed beyond a private network.
+The proxy accepts a request when the pairing token matches. With
+`GREENTEST_CHROME_BRIDGE_REQUIRE_TOKEN=false` it also accepts a request whose `Origin`
+header is a `chrome-extension://` origin listed in
+`GREENTEST_CHROME_BRIDGE_ALLOWED_EXTENSION_IDS`. That fallback exists only for
+troubleshooting, because `Origin` is a forgeable HTTP header: `curl` can set it, so it
+stops browsers but not scripted attackers. Keep `GREENTEST_CHROME_BRIDGE_REQUIRE_TOKEN=true`
+on any endpoint reachable from a network.
+
+The token travels in a URL, so it lands in the tunnel's access logs. Rotate it
+(`GREENTEST_CHROME_BRIDGE_PAIRING_TOKEN`) and re-pair the extension when that matters.
 
 The authenticated proxy opens when the **browser worker** starts (`make dev` sets
-`SKYTEST_BROWSER_WORKER=true`). The upstream bridge server it forwards to binds only while
+`GREENTEST_BROWSER_WORKER=true`). The upstream bridge server it forwards to binds only while
 a run holds a connection, because it is created per run. A runner laptop therefore keeps
 retrying (the extension retries every 3 s) and connects when the run begins, which is also
 when the approval prompt appears. Runs execute in that worker process; the web process
@@ -104,11 +112,17 @@ never binds the bridge port. Verify the endpoint with:
 
 ```bash
 set -a; . ./.env.local; set +a
-npm run --workspace @skytest/web smoke:chrome-bridge probe
+npm run --workspace @greentest/web smoke:chrome-bridge probe
 ```
 
-The probe reports `401` without a token (expected) and `502` with one while no run is
-active, because the upstream server is not bound yet.
+The probe reports `401` without a token (expected), `502` with one while no run is
+active, because the upstream server is not bound yet, and `401` for a request that
+carries the extension `Origin` header but no token. That last case is the one that
+matters: `Origin` is forgeable, so it must not stand in for the token.
+
+The extension also opens a tokenless connection to its default local endpoint when it
+loads. That attempt is rejected on purpose, and the worker log records it as
+`Rejected an unauthorized bridge handshake` with `tokenPresented: false`.
 
 The same script has a `direct <url>` mode for the laptop itself, which attaches to the
 extension on `127.0.0.1:3768` without the control plane in the path.
@@ -136,7 +150,7 @@ extension on `127.0.0.1:3768` without the control plane in the path.
 | `aiAct` / `aiAssert` / `aiQuery` | yes | yes |
 | `playwright-code` steps | yes | **no** — no Playwright `Page` |
 | Screenshots | yes (JPEG, configurable quality) | yes (PNG only) |
-| Per-request SSRF network guard (`context.route`) | yes | **no** — use `SKYTEST_CHROME_BRIDGE_ALLOWED_HOSTS` |
+| Per-request SSRF network guard (`context.route`) | yes | **no** — use `GREENTEST_CHROME_BRIDGE_ALLOWED_HOSTS` |
 | Browser console capture | yes | **no** |
 | Storage-state / login-flow transfer | yes | **no** — the laptop profile is already authenticated |
 | Virtual WebAuthn authenticator | yes | **no** |
@@ -166,13 +180,15 @@ extension on `127.0.0.1:3768` without the control plane in the path.
 
 | Symptom | Cause | Fix |
 |---|---|---|
-| Run fails immediately with "disabled" | `SKYTEST_CHROME_BRIDGE_ENABLED` not `true` | Enable it and restart |
-| Run fails with "pairing token" | `SKYTEST_CHROME_BRIDGE_PAIRING_TOKEN` empty | Set it and restart |
+| Run fails immediately with "disabled" | `GREENTEST_CHROME_BRIDGE_ENABLED` not `true` | Enable it and restart |
+| Run fails with "pairing token" | `GREENTEST_CHROME_BRIDGE_PAIRING_TOKEN` empty | Set it and restart |
+| Worker log shows `Rejected an unauthorized bridge handshake` with `tokenPresented: false` | The extension connected without a token, usually its default local endpoint | Set the Bridge Server URL to include `?token=<pairing token>` |
+| Worker log shows `tokenPresented: true` on a rejection | The token in the Bridge Server URL does not match `GREENTEST_CHROME_BRIDGE_PAIRING_TOKEN` | Copy the token from the env file exactly, then restart the worker |
 | `CHROME_BRIDGE_UNAVAILABLE` / "No Chrome extension is connected" | Extension not in Bridge Mode, wrong URL, or control plane unreachable | Check the Bridge panel URL/port and the network path |
 | "connection was denied" | The operator denied, or the 30 s prompt expired | Re-run and click Allow / Remember |
 | "did not respond in time" | Extension connected but the tab never loaded, or the debugger failed to attach | Reload the extension, verify the target URL is reachable from the laptop |
 | Steps fail with "Code mode is not supported by" | Test case mixes `playwright-code` steps into a bridge target | Split the test case, or use the Playwright backend |
-| Screenshots look lower quality | Bridge only returns PNG, independent of `SKYTEST_SCREENSHOT_*` | Expected |
+| Screenshots look lower quality | Bridge only returns PNG, independent of `GREENTEST_SCREENSHOT_*` | Expected |
 
 ## Known gaps
 
@@ -203,11 +219,15 @@ sequenced so the backend is never enabled for operators before it is safe to use
 
 ## Decisions and their rationale
 
-- **Shared pairing token, not per-laptop tokens.** The upstream extension accepts a single
-  Bridge Server URL with no token field beyond the URL, so the first slice uses one secret
-  per control plane. Per-laptop tokens need either an extension change or a credential
+- **Shared pairing token, not per-laptop tokens.** The extension accepts a single Bridge
+  Server URL, and it does carry a `?token=` from that URL through to the handshake, so the
+  first slice uses one secret per control plane. Per-laptop tokens need a credential
   lookup keyed on the socket handshake; deferred to Phase 4 because a single-laptop MVP
   gains nothing from it.
+- **The token is the gate, not the extension origin.** The `Origin` header is set by the
+  client and any scripted client can set it, so pinning the extension id cannot stop a
+  determined attacker who has the token. The token is compared with
+  `timingSafeEqual`, so it is the credential and the origin pin is defence in depth.
 - **Serialized bridge runs instead of parallel ones.** The upstream server accepts one client
   and drives one tab. Adding parallel bridge runs would require forking the extension or
   vendoring the server, which the capability matrix does not yet justify.

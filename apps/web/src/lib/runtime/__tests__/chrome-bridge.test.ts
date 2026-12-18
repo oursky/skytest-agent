@@ -184,6 +184,78 @@ describe('BridgeAuthProxy extension origin gating', () => {
     });
 });
 
+describe('BridgeAuthProxy token gating', () => {
+    async function startProxy(requireToken: boolean) {
+        const upstreamPort = await listenOnFreePort();
+        const proxy = new BridgeAuthProxy({
+            listenHost: '127.0.0.1',
+            listenPort: 0,
+            upstreamHost: '127.0.0.1',
+            upstreamPort,
+            token: 'pairing-token',
+            allowedExtensionOrigins: ['chrome-extension://runner-extension'],
+            allowAnyExtensionOrigin: false,
+            requireToken,
+        });
+        proxies.push(proxy);
+        await proxy.start();
+        const address = (proxy as unknown as { server: http.Server }).server.address();
+        if (!address || typeof address === 'string') {
+            throw new Error('Proxy did not bind');
+        }
+        return address.port;
+    }
+
+    it('accepts the pairing token from the extension origin', async () => {
+        const port = await startProxy(true);
+        const response = await request(port, '/socket.io/?EIO=4&transport=websocket&token=pairing-token', {
+            origin: 'chrome-extension://runner-extension',
+        });
+        expect(response.status).toBe(200);
+    });
+
+    it('accepts the pairing token with the header the proxy prefers', async () => {
+        const port = await startProxy(true);
+        const response = await request(port, '/socket.io/?EIO=4&transport=websocket', {
+            origin: 'chrome-extension://runner-extension',
+            'x-greentest-bridge-token': 'pairing-token',
+        });
+        expect(response.status).toBe(200);
+    });
+
+    it('rejects a forged extension origin that carries no token', async () => {
+        const port = await startProxy(true);
+        const response = await request(port, '/socket.io/?EIO=4&transport=websocket', {
+            origin: 'chrome-extension://runner-extension',
+        });
+        expect(response.status).toBe(401);
+    });
+
+    it('rejects a wrong token even from the pinned extension origin', async () => {
+        const port = await startProxy(true);
+        const response = await request(port, '/socket.io/?EIO=4&transport=websocket&token=wrong-token', {
+            origin: 'chrome-extension://runner-extension',
+        });
+        expect(response.status).toBe(401);
+    });
+
+    it('rejects a wrong token from a browser origin', async () => {
+        const port = await startProxy(true);
+        const response = await request(port, '/socket.io/?EIO=4&transport=websocket&token=wrong-token', {
+            origin: 'https://evil.example',
+        });
+        expect(response.status).toBe(401);
+    });
+
+    it('accepts the token from a browser origin once the token matches', async () => {
+        const port = await startProxy(true);
+        const response = await request(port, '/socket.io/?EIO=4&transport=websocket&token=pairing-token', {
+            origin: 'https://evil.example',
+        });
+        expect(response.status).toBe(200);
+    });
+});
+
 describe('BridgeAuthProxy upgrade forwarding', () => {
     it('forwards a well formed websocket handshake upstream', async () => {
         const received: string[] = [];
