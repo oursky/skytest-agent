@@ -34,6 +34,13 @@ export const chromeBridgeConfig = {
         .map((id) => `chrome-extension://${id}`),
     allowAnyExtensionOrigin: extensionIds.includes('*'),
     publicHost: (process.env.GREENTEST_CHROME_BRIDGE_PUBLIC_HOST ?? '0.0.0.0').trim(),
+    /**
+     * The URL the runner extension connects to, when the bridge is not reachable on the
+     * public host and port directly. A tunnel that forwards one hostname routes the
+     * bridge by path, so the endpoint is the tunnel URL without a port. Empty means the
+     * extension connects to `publicHost:publicPort`.
+     */
+    publicUrl: (process.env.GREENTEST_CHROME_BRIDGE_PUBLIC_URL ?? '').trim(),
     publicPort: parseBoundedIntEnv({
         name: 'GREENTEST_CHROME_BRIDGE_PUBLIC_PORT',
         fallback: 3766,

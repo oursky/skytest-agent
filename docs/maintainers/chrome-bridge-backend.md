@@ -78,6 +78,7 @@ targets to one backend, and `normalizeBrowserConfig()` defaults it to `playwrigh
 | `GREENTEST_CHROME_BRIDGE_REQUIRE_TOKEN` | `true` | Reject connections that carry no pairing token. |
 | `GREENTEST_CHROME_BRIDGE_PUBLIC_HOST` | `0.0.0.0` | Interface the authenticated proxy binds to. |
 | `GREENTEST_CHROME_BRIDGE_PUBLIC_PORT` | `3766` | Port the extension connects to. |
+| `GREENTEST_CHROME_BRIDGE_PUBLIC_URL` | empty (use host and port) | URL the extension connects to when the bridge shares a tunnel hostname. Set it to the tunnel URL without a port. |
 | `GREENTEST_CHROME_BRIDGE_INTERNAL_PORT` | `3767` | Loopback port of the upstream bridge server. |
 | `GREENTEST_CHROME_BRIDGE_ALLOWED_HOSTS` | empty (no restriction) | Comma-separated host allowlist for bridge runs. Recommended in production. |
 
@@ -135,11 +136,21 @@ extension on `127.0.0.1:3768` without the control plane in the path.
    bridge protocol is version-coupled but not version-checked.
 2. Open the extension side panel → **Bridge Mode**.
 3. Set **Bridge Server URL** to the control plane endpoint, including the pairing token:
-   `ws://<control-plane-host>:3766?token=<pairing token>`.
+   The reachable URL depends on how the bridge is exposed, and **a tunnel that forwards
+   one hostname must not carry a port**, because the tunnel does not forward one:
+   - Direct deployment, bridge port reachable:
+     `ws://<control-plane-host>:3766/?token=<pairing token>`
+   - Behind a tunnel that forwards one hostname and routes the bridge by path:
+     `wss://<tunnel-host>/?token=<pairing token>`
+
+   Set `GREENTEST_CHROME_BRIDGE_PUBLIC_URL` to the tunnel URL so the control plane
+   reports the reachable endpoint instead of an unreachable port.
 4. Start Bridge Mode. The badge shows a yellow dot while listening.
 5. On the first run, click **Allow** (optionally **Remember this choice**) when the
    extension asks whether the control plane may control the browser. The prompt
-   auto-denies after 30 seconds.
+   auto-denies after 30 seconds. A run that reaches the bridge and still fails with
+   `Connection lost, reason: client namespace disconnect` failed at this prompt, not at
+   the network.
 6. Keep the browser window open on a normal `http(s)` tab. The extension cannot attach to
    `chrome://` pages, and it needs the `debugger` permission.
 
@@ -184,6 +195,8 @@ extension on `127.0.0.1:3768` without the control plane in the path.
 | Run fails with "pairing token" | `GREENTEST_CHROME_BRIDGE_PAIRING_TOKEN` empty | Set it and restart |
 | Worker log shows `Rejected an unauthorized bridge handshake` with `tokenPresented: false` | The extension connected without a token, usually its default local endpoint | Set the Bridge Server URL to include `?token=<pairing token>` |
 | Worker log shows `tokenPresented: true` on a rejection | The token in the Bridge Server URL does not match `GREENTEST_CHROME_BRIDGE_PAIRING_TOKEN` | Copy the token from the env file exactly, then restart the worker |
+| Run fails with "did not respond in time" and the worker log shows no bridge traffic at all | The extension could not reach the endpoint, usually a port on a tunnel URL | Use the URL without a port, or set `GREENTEST_CHROME_BRIDGE_PUBLIC_URL` |
+| Run fails with "Connection lost, reason: client namespace disconnect" | The extension reached the bridge but the approval prompt was not answered within 30 s | Approve the prompt in the extension, or tick "Remember this choice" |
 | `CHROME_BRIDGE_UNAVAILABLE` / "No Chrome extension is connected" | Extension not in Bridge Mode, wrong URL, or control plane unreachable | Check the Bridge panel URL/port and the network path |
 | "connection was denied" | The operator denied, or the 30 s prompt expired | Re-run and click Allow / Remember |
 | "did not respond in time" | Extension connected but the tab never loaded, or the debugger failed to attach | Reload the extension, verify the target URL is reachable from the laptop |

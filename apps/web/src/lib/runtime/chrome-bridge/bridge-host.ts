@@ -21,6 +21,27 @@ export interface ChromeBridgeConnectOptions {
     connectTimeoutMs?: number;
 }
 
+export interface BridgeEndpointOptions {
+    publicHost: string;
+    publicPort: number;
+    publicUrl: string;
+    pairingToken: string;
+}
+
+/**
+ * Builds the Bridge Server URL the runner extension connects to.
+ *
+ * A tunnel that forwards one hostname routes the bridge by path, so the extension must
+ * use that URL without a port. A direct deployment uses the bridge's own port.
+ */
+export function buildBridgeEndpoint(options: BridgeEndpointOptions): string {
+    const { publicHost, publicPort, publicUrl, pairingToken } = options;
+    const base = publicUrl
+        ? publicUrl.replace(/\/+$/, '')
+        : `ws://${publicHost === '0.0.0.0' ? '<control-plane-host>' : publicHost}:${publicPort}`;
+    return `${base}/?token=${pairingToken}`;
+}
+
 /**
  * Owns the remote Chrome connection for the control plane.
  *
@@ -48,21 +69,19 @@ export class ChromeBridgeHost {
     }
 
     getPublicEndpoint(): string {
-        const { publicHost, publicPort, pairingToken } = this.bridgeConfig;
-        const host = publicHost === '0.0.0.0' ? '<control-plane-host>' : publicHost;
-        return `ws://${host}:${publicPort}?token=${pairingToken}`;
+        return buildBridgeEndpoint(this.bridgeConfig);
     }
 
     private ensureConfigured(): void {
         if (!this.bridgeConfig.enabled) {
             throw new ChromeBridgeError(
-                'The Chrome Bridge backend is disabled. Set SKYTEST_CHROME_BRIDGE_ENABLED=true to enable it.',
+                'The Chrome Bridge backend is disabled. Set GREENTEST_CHROME_BRIDGE_ENABLED=true to enable it.',
                 'BRIDGE_DISABLED'
             );
         }
         if (!this.bridgeConfig.pairingToken) {
             throw new ChromeBridgeError(
-                'The Chrome Bridge pairing token is not configured. Set SKYTEST_CHROME_BRIDGE_PAIRING_TOKEN.',
+                'The Chrome Bridge pairing token is not configured. Set GREENTEST_CHROME_BRIDGE_PAIRING_TOKEN.',
                 'BRIDGE_NOT_CONFIGURED'
             );
         }
@@ -124,7 +143,7 @@ export class ChromeBridgeHost {
         });
         if (!this.bridgeConfig.requireToken && this.bridgeConfig.allowedExtensionOrigins.length === 0) {
             logger.warn(
-                'Chrome Bridge accepts any chrome-extension:// origin. Set SKYTEST_CHROME_BRIDGE_ALLOWED_EXTENSION_IDS to pin the runner extension.'
+                'Chrome Bridge accepts any chrome-extension:// origin. Set GREENTEST_CHROME_BRIDGE_ALLOWED_EXTENSION_IDS to pin the runner extension.'
             );
         }
     }
@@ -199,7 +218,7 @@ export function getChromeBridgeHost(): ChromeBridgeHost {
 export function assertChromeBridgeAvailable(): void {
     if (!config.test.chromeBridge.enabled) {
         throw new ConfigurationError(
-            'The Chrome Bridge backend is disabled. Set SKYTEST_CHROME_BRIDGE_ENABLED=true to enable it.',
+            'The Chrome Bridge backend is disabled. Set GREENTEST_CHROME_BRIDGE_ENABLED=true to enable it.',
             'browser-backend'
         );
     }

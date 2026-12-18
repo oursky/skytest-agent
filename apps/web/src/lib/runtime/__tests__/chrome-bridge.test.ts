@@ -3,6 +3,7 @@ import http from 'node:http';
 import net from 'node:net';
 
 import { BridgeAuthProxy } from '@/lib/runtime/chrome-bridge/bridge-auth-proxy';
+import { buildBridgeEndpoint } from '@/lib/runtime/chrome-bridge/bridge-host';
 import { ChromeBridgeError, mapChromeBridgeError } from '@/lib/runtime/chrome-bridge/bridge-errors';
 
 const proxies: BridgeAuthProxy[] = [];
@@ -322,6 +323,58 @@ describe('BridgeAuthProxy upgrade forwarding', () => {
         expect(rest[0]).toContain('origin: chrome-extension://runner-extension');
         expect(raw).toContain('upgrade: websocket');
         expect(raw).toContain('sec-websocket-key: dGhlIHNhbXBsZSBub25jZQ==');
+    });
+});
+
+describe('buildBridgeEndpoint', () => {
+    it('uses the public URL when the bridge shares a tunnel hostname', () => {
+        const endpoint = buildBridgeEndpoint({
+            publicHost: '0.0.0.0',
+            publicPort: 3766,
+            publicUrl: 'wss://unequal-wolf-doorstep.ngrok-free.dev',
+            pairingToken: 'pairing-token',
+        });
+        expect(endpoint).toBe('wss://unequal-wolf-doorstep.ngrok-free.dev/?token=pairing-token');
+    });
+
+    it('never puts a port on the public URL, because a tunnel forwards one hostname', () => {
+        const endpoint = buildBridgeEndpoint({
+            publicHost: '0.0.0.0',
+            publicPort: 3766,
+            publicUrl: 'wss://tunnel.example.dev',
+            pairingToken: 'pairing-token',
+        });
+        expect(endpoint).not.toContain(':3766');
+    });
+
+    it('falls back to the bridge port when no public URL is configured', () => {
+        const endpoint = buildBridgeEndpoint({
+            publicHost: '10.0.0.5',
+            publicPort: 3766,
+            publicUrl: '',
+            pairingToken: 'pairing-token',
+        });
+        expect(endpoint).toBe('ws://10.0.0.5:3766/?token=pairing-token');
+    });
+
+    it('marks an unknown public host instead of advertising a wildcard', () => {
+        const endpoint = buildBridgeEndpoint({
+            publicHost: '0.0.0.0',
+            publicPort: 3766,
+            publicUrl: '',
+            pairingToken: 'pairing-token',
+        });
+        expect(endpoint).toBe('ws://<control-plane-host>:3766/?token=pairing-token');
+    });
+
+    it('does not double the slash when the public URL has a trailing one', () => {
+        const endpoint = buildBridgeEndpoint({
+            publicHost: '0.0.0.0',
+            publicPort: 3766,
+            publicUrl: 'wss://tunnel.example.dev/',
+            pairingToken: 'pairing-token',
+        });
+        expect(endpoint).toBe('wss://tunnel.example.dev/?token=pairing-token');
     });
 });
 
